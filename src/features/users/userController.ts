@@ -16,7 +16,7 @@ export const getUser = async (req: Request, res: Response, next: NextFunction) =
     const { id } = req.params;
     if (!id) throw new BadRequestError('Missing user id');
 
-    const user = await getUserById(id);
+    const user = await getUserById(id, req.user?.id);
     return res.json(user);
   } catch (err) {
     next(err);
@@ -47,8 +47,9 @@ export const updateExistingUser = async (req: Request, res: Response, next: Next
     const updatedUser = await updateUser(id, data);
 
     // 🔥 Emitir evento solo a usuarios conectados
+    const { isOnline: _presence, ...visibleUser } = updatedUser;
     connectedUsers.forEach((socketId, userId) => {
-      if (userId !== id) io.to(socketId).emit('user:updated', updatedUser);
+      if (userId !== id) io.to(socketId).emit('user:updated', visibleUser);
     });
 
     return res.json(updatedUser);

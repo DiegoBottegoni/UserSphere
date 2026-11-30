@@ -5,8 +5,34 @@ import {
   FriendshipWithRelations,
 } from '@/domain/friendships/FriendshipRepository';
 
+const person = {
+  id: true,
+  name: true,
+  email: true,
+} as const;
+
+const contact = {
+  ...person,
+  isOnline: true,
+  lastSeenAt: true,
+} as const;
+
 export class FriendshipRepositoryPrisma implements FriendshipRepository {
-  async sendRequest(requesterId: string, receiverId: string): Promise<Friendship> {
+  async isAcceptedContact(userId: string, otherUserId: string): Promise<boolean> {
+    const row = await prisma.friendship.findFirst({
+      where: {
+        status: FriendshipStatus.ACCEPTED,
+        OR: [
+          { requesterId: userId, receiverId: otherUserId },
+          { requesterId: otherUserId, receiverId: userId },
+        ],
+      },
+      select: { id: true },
+    });
+    return Boolean(row);
+  }
+
+  async sendRequest(requesterId: string, receiverId: string): Promise<FriendshipWithRelations> {
     const existing = await prisma.friendship.findFirst({
       where: {
         OR: [
@@ -20,11 +46,19 @@ export class FriendshipRepositoryPrisma implements FriendshipRepository {
       throw new Error('Friendship or pending request already exists');
     }
 
-    return prisma.friendship.create({
+    const created = await prisma.friendship.create({
       data: {
         requesterId,
         receiverId,
         status: FriendshipStatus.PENDING,
+      },
+    });
+
+    return prisma.friendship.findUniqueOrThrow({
+      where: { id: created.id },
+      include: {
+        requester: { select: person },
+        receiver: { select: person },
       },
     });
   }
@@ -38,24 +72,8 @@ export class FriendshipRepositoryPrisma implements FriendshipRepository {
       where: { id: friendshipId },
       data: { status: FriendshipStatus.ACCEPTED },
       include: {
-        requester: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            isOnline: true,
-            lastSeenAt: true,
-          },
-        },
-        receiver: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            isOnline: true,
-            lastSeenAt: true,
-          },
-        },
+        requester: { select: contact },
+        receiver: { select: contact },
       },
     });
   }
@@ -105,15 +123,7 @@ export class FriendshipRepositoryPrisma implements FriendshipRepository {
         status: FriendshipStatus.PENDING,
       },
       include: {
-        requester: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            isOnline: true,
-            lastSeenAt: true,
-          },
-        },
+        requester: { select: person },
       },
     });
   }
@@ -125,15 +135,7 @@ export class FriendshipRepositoryPrisma implements FriendshipRepository {
         status: FriendshipStatus.PENDING,
       },
       include: {
-        receiver: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            isOnline: true,
-            lastSeenAt: true,
-          },
-        },
+        receiver: { select: person },
       },
     });
   }
@@ -147,24 +149,8 @@ export class FriendshipRepositoryPrisma implements FriendshipRepository {
         ],
       },
       include: {
-        requester: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            isOnline: true,
-            lastSeenAt: true,
-          },
-        },
-        receiver: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            isOnline: true,
-            lastSeenAt: true,
-          },
-        },
+        requester: { select: contact },
+        receiver: { select: contact },
       },
     });
   }

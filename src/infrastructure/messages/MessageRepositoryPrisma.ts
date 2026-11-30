@@ -15,10 +15,10 @@ export class MessageRepositoryPrisma implements MessageRepository {
       },
       include: {
         sender: {
-          select: { id: true, name: true, email: true, isOnline: true },
+          select: { id: true, name: true, email: true },
         },
         receiver: {
-          select: { id: true, name: true, email: true, isOnline: true },
+          select: { id: true, name: true, email: true },
         },
       },
     });
@@ -44,10 +44,10 @@ export class MessageRepositoryPrisma implements MessageRepository {
       orderBy: { createdAt: 'asc' },
       include: {
         sender: {
-          select: { id: true, name: true, email: true, isOnline: true },
+          select: { id: true, name: true, email: true },
         },
         receiver: {
-          select: { id: true, name: true, email: true, isOnline: true },
+          select: { id: true, name: true, email: true },
         },
       },
     });
@@ -102,7 +102,7 @@ export class MessageRepositoryPrisma implements MessageRepository {
 
     const users = await prisma.user.findMany({
       where: { id: { in: otherUserIds } },
-      select: { id: true, name: true, email: true, isOnline: true },
+      select: { id: true, name: true, email: true },
     });
 
     const userMap = new Map(users.map(u => [u.id, u]));
@@ -116,7 +116,6 @@ export class MessageRepositoryPrisma implements MessageRepository {
               id: otherUser.id,
               name: otherUser.name,
               email: otherUser.email,
-              isOnline: otherUser.isOnline,
             }
           : undefined,
       };
@@ -129,10 +128,10 @@ export class MessageRepositoryPrisma implements MessageRepository {
       data: { status: PrismaMessageStatus.DELIVERED },
       include: {
         sender: {
-          select: { id: true, name: true, email: true, isOnline: true },
+          select: { id: true, name: true, email: true },
         },
         receiver: {
-          select: { id: true, name: true, email: true, isOnline: true },
+          select: { id: true, name: true, email: true },
         },
       },
     });
@@ -149,10 +148,10 @@ export class MessageRepositoryPrisma implements MessageRepository {
       data: { status: PrismaMessageStatus.READ },
       include: {
         sender: {
-          select: { id: true, name: true, email: true, isOnline: true },
+          select: { id: true, name: true, email: true },
         },
         receiver: {
-          select: { id: true, name: true, email: true, isOnline: true },
+          select: { id: true, name: true, email: true },
         },
       },
     });
@@ -168,10 +167,10 @@ export class MessageRepositoryPrisma implements MessageRepository {
       where: { id: messageId },
       include: {
         sender: {
-          select: { id: true, name: true, email: true, isOnline: true },
+          select: { id: true, name: true, email: true },
         },
         receiver: {
-          select: { id: true, name: true, email: true, isOnline: true },
+          select: { id: true, name: true, email: true },
         },
       },
     });

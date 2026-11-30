@@ -23,6 +23,21 @@ const notify = (io: Server, userId: string, event: string, payload: unknown) => 
   if (socketId) io.to(socketId).emit(event, payload);
 };
 
+const notifyContacts = async (io: Server, userId: string, event: string) => {
+  const rows = await prisma.friendship.findMany({
+    where: {
+      status: 'ACCEPTED',
+      OR: [{ requesterId: userId }, { receiverId: userId }],
+    },
+    select: { requesterId: true, receiverId: true },
+  });
+
+  for (const row of rows) {
+    const otherId = row.requesterId === userId ? row.receiverId : row.requesterId;
+    notify(io, otherId, event, userId);
+  }
+};
+
 export const setupSocket = (io: Server) => {
   io.use((socket, next) => {
     const token = readCookie(socket.handshake.headers.cookie, 'accessToken');
@@ -51,7 +66,7 @@ export const setupSocket = (io: Server) => {
         isOnline: true,
         lastSeenAt: new Date(),
       });
-      io.emit('user:online', userId);
+      await notifyContacts(io, userId, 'user:online');
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') {
         socket.disconnect();
@@ -84,8 +99,8 @@ export const setupSocket = (io: Server) => {
               status: initialStatus,
             },
             include: {
-              sender: { select: { id: true, name: true, email: true, isOnline: true } },
-              receiver: { select: { id: true, name: true, email: true, isOnline: true } },
+              sender: { select: { id: true, name: true, email: true } },
+              receiver: { select: { id: true, name: true, email: true } },
             },
           });
 
@@ -136,7 +151,7 @@ export const setupSocket = (io: Server) => {
           lastSeenAt: new Date(),
         });
 
-        io.emit('user:offline', userId);
+        await notifyContacts(io, userId, 'user:offline');
       } catch (err) {
         if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025')) {
           console.error('Disconnect error:', err);

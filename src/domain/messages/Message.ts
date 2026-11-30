@@ -10,13 +10,13 @@ export interface Message {
     id: string;
     name: string;
     email: string;
-    isOnline: boolean;
+    isOnline?: boolean;
   };
   receiver?: {
     id: string;
     name: string;
     email: string;
-    isOnline: boolean;
+    isOnline?: boolean;
   };
   createdAt: Date;
 }

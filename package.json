@@ -1,7 +1,7 @@
 {
   "name": "usersphere",
   "version": "1.0.0",
-  "description": "Real-time user management and chat API built with Node.js, Express, Prisma, and Socket.IO",
+  "description": "API to publish an animal for adoption, transit or as lost, and coordinate in a realtime chat",
   "main": "dist/server.js",
   "type": "commonjs",
   "scripts": {

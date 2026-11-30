@@ -1,23 +1,31 @@
 import { UserRepositoryPrisma } from '@/infrastructure/users/UserRepositoryPrisma';
+import { FriendshipRepositoryPrisma } from '@/infrastructure/friendships/FriendshipRepositoryPrisma';
 import { UserResponseDTO, CreateUserDTO, UpdateUserDTO } from '@/domain/users/dto';
 import bcrypt from 'bcryptjs';
 
 const userRepository = new UserRepositoryPrisma();
+const friendshipRepository = new FriendshipRepositoryPrisma();
 
-export const getUserById = async (id: string): Promise<UserResponseDTO> => {
+const canSeePresence = async (viewerId: string | undefined, userId: string) => {
+  if (!viewerId || viewerId === userId) return true;
+  return friendshipRepository.isAcceptedContact(viewerId, userId);
+};
+
+export const getUserById = async (id: string, viewerId?: string): Promise<UserResponseDTO> => {
   const user = await userRepository.findById(id);
   if (!user) throw new Error('User not found');
+  const showPresence = await canSeePresence(viewerId, id);
 
   return {
     id: user.id,
     name: user.name,
     email: user.email,
-    isOnline: user.isOnline,
+    isOnline: showPresence ? user.isOnline : false,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
     profileUpdatedAt: user.profileUpdatedAt,
-    lastLoginAt: user.lastLoginAt,
-    lastSeenAt: user.lastSeenAt,
+    lastLoginAt: showPresence ? user.lastLoginAt : null,
+    lastSeenAt: showPresence ? user.lastSeenAt : null,
   };
 };
 
@@ -95,11 +103,11 @@ export const searchUsers = async (query: string): Promise<UserResponseDTO[]> => 
     id: user.id,
     name: user.name,
     email: user.email,
-    isOnline: user.isOnline,
+    isOnline: false,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
     profileUpdatedAt: user.profileUpdatedAt,
-    lastLoginAt: user.lastLoginAt,
-    lastSeenAt: user.lastSeenAt,
+    lastLoginAt: null,
+    lastSeenAt: null,
   }));
 };

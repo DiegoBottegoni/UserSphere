@@ -29,6 +29,7 @@ describe('UserController Integration Tests', () => {
       status: jest.fn().mockReturnThis(),
       json: jest.fn().mockReturnThis(),
       send: jest.fn().mockReturnThis(),
+      clearCookie: jest.fn().mockReturnThis(),
     } as any;
     next = jest.fn();
   });
@@ -80,6 +81,8 @@ describe('UserController Integration Tests', () => {
       await removeUser(req as Request, res as Response, next);
 
       expect(userService.deleteUser).toHaveBeenCalledWith('test-user-id');
+      expect(res.clearCookie).toHaveBeenCalledWith('accessToken');
+      expect(res.clearCookie).toHaveBeenCalledWith('refreshToken');
       expect(res.status).toHaveBeenCalledWith(204);
     });
 

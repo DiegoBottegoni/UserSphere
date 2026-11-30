@@ -44,6 +44,8 @@ describe('FriendshipService Integration Tests', () => {
       expect(friendship.requesterId).toBe(aliceId);
       expect(friendship.receiverId).toBe(bobId);
       expect(friendship.status).toBe('PENDING');
+      expect(friendship.receiver?.name).toBe('Bob');
+      expect(friendship.receiver).not.toHaveProperty('isOnline');
     });
 
     it('should throw BadRequestError if sending request to self', async () => {
@@ -119,6 +121,7 @@ describe('FriendshipService Integration Tests', () => {
       expect(pending[0]).toBeDefined();
       expect(pending[0]!.status).toBe('PENDING');
       expect(pending[0]!.requester?.id).toBe(aliceId);
+      expect(pending[0]!.requester).not.toHaveProperty('isOnline');
     });
   });
 
@@ -132,6 +135,8 @@ describe('FriendshipService Integration Tests', () => {
       expect(sent[0]).toBeDefined();
       expect(sent[0]!.status).toBe('PENDING');
       expect(sent[0]!.receiver?.id).toBe(bobId);
+      expect(sent[0]!.receiver?.name).toBe('Bob');
+      expect(sent[0]!.receiver).not.toHaveProperty('isOnline');
     });
   });
 
@@ -145,6 +150,8 @@ describe('FriendshipService Integration Tests', () => {
       expect(friends.length).toBeGreaterThanOrEqual(1);
       expect(friends[0]).toBeDefined();
       expect(friends[0]!.status).toBe('ACCEPTED');
+      const bob = friends[0]!.requesterId === bobId ? friends[0]!.requester : friends[0]!.receiver;
+      expect(bob).toHaveProperty('isOnline');
     });
 
     it('should reject a third person changing the friendship', async () => {

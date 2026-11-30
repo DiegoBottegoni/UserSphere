@@ -1,8 +1,14 @@
 # UserSphere
 
-API de una red de pares. Cada persona se registra con el mail, busca a otras, envía una solicitud de amistad y conversa en tiempo real.
+Proyecto de API diseñada para publicar un animal en adopción, en tránsito o perdido, y coordinarlo por chat.
+
+Alguien se registra, publica, y otra persona lo ve en el listado. Desde la publicación se abre la conversación con quien publicó. Escribir no exige ser contactos: coordinan libremente entre sí. El autor edita la ficha y cambia el estado. Reservado sigue en el listado. Adoptado sale.
+
+En el código la relación se llama `friendship`. En la pantalla se llama Contactos.
 
 Node.js, Express, Prisma, PostgreSQL, Socket.IO y TypeScript.
+
+Fotos, denuncias y deploy quedan pendientes. Corre en local.
 
 ## Requisitos
 
@@ -25,7 +31,9 @@ npx prisma migrate deploy
 npm run dev
 ```
 
-La API escucha en `http://localhost:3000`. Las rutas cuelgan de `/api/v1`.
+`docker compose down` borra el contenedor. Para crearlo de nuevo hace falta `docker compose up -d`. `down -v` borra también los datos.
+
+La API escucha en `http://localhost:3000`. Las rutas cuelgan de `/api/v1`. El front de desarrollo está en `http://localhost:5173`, y el CORS acepta ese origen.
 
 El alta y el ingreso:
 
@@ -39,11 +47,11 @@ curl -i -X POST http://localhost:3000/api/v1/auth/login \
   -d '{"email":"ada@example.com","password":"unaClave123"}'
 ```
 
-La sesión viaja en las cookies `accessToken` (15 minutos) y `refreshToken` (7 días). `POST /api/v1/auth/refresh` renueva la corta. `GET /api/v1/auth/me` devuelve la sesión. `POST /api/v1/auth/logout` la cierra.
+La sesión viaja en las cookies `accessToken` (15 minutos) y `refreshToken` (7 días). Son `httpOnly` y `sameSite: lax`. `secure` queda en `false` porque local es HTTP. `POST /api/v1/auth/refresh` renueva la corta. `GET /api/v1/auth/me` devuelve la sesión. `POST /api/v1/auth/logout` la cierra.
 
-Con sesión: buscar personas (`GET /api/v1/users/search?q=`), solicitudes en `/api/v1/friendships` y mensajes en `/api/v1/messages`. El socket escucha en el mismo puerto y usa la cookie `accessToken`.
+Con sesión: publicaciones en `/api/v1/posts`, contactos en `/api/v1/friendships` y mensajes en `/api/v1/messages`. El socket escucha en el mismo puerto y usa la cookie `accessToken`.
 
-`http://localhost:3000/` sirve un HTML de referencia. Las rutas de ese archivo incluyen el prefijo `/api/v1`.
+`http://localhost:3000/` sirve el mapa de rutas. Las rutas de ese archivo incluyen el prefijo `/api/v1`.
 
 Google está en el código y queda afuera de este recorrido. Las variables están comentadas en `.env.example`.
 

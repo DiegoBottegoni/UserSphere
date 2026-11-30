@@ -138,11 +138,11 @@ describe('PostService Integration Tests', () => {
   it('keeps a reserved post on the home list and drops an adopted one', async () => {
     const post = await createPost(aliceId, { name: 'Roco', description: 'Busca casa' });
 
-    const reserved = await updatePostStatus(post.id, aliceId, 'RESERVADO');
+    const reserved = await updatePostStatus(post.id, aliceId, { status: 'RESERVADO' });
     expect(reserved.status).toBe('RESERVADO');
     expect((await listSeekingPosts()).some(item => item.id === post.id)).toBe(true);
 
-    const adopted = await updatePostStatus(post.id, aliceId, 'ADOPTADO');
+    const adopted = await updatePostStatus(post.id, aliceId, { status: 'ADOPTADO' });
     expect(adopted.status).toBe('ADOPTADO');
     expect((await listSeekingPosts()).some(item => item.id === post.id)).toBe(false);
   });
@@ -150,7 +150,9 @@ describe('PostService Integration Tests', () => {
   it('refuses a status change from someone else', async () => {
     const post = await createPost(aliceId, { name: 'Nube', description: 'Busca casa' });
 
-    await expect(updatePostStatus(post.id, bobId, 'ADOPTADO')).rejects.toThrow(ForbiddenError);
+    await expect(updatePostStatus(post.id, bobId, { status: 'ADOPTADO' })).rejects.toThrow(
+      ForbiddenError
+    );
   });
 
   it('lets the publisher edit the text and keeps the status and the publication date', async () => {
@@ -160,7 +162,7 @@ describe('PostService Integration Tests', () => {
       zone: 'Palermo',
       neutered: 'SI',
     });
-    await updatePostStatus(post.id, aliceId, 'RESERVADO');
+    await updatePostStatus(post.id, aliceId, { status: 'RESERVADO' });
 
     const edited = await updatePost(post.id, aliceId, {
       name: 'Luna negra',

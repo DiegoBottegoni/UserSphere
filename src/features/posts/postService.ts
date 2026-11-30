@@ -1,5 +1,7 @@
 import { Neutered, PostSex, PostSize, PostStatus, PostType } from '@prisma/client';
+import { PostWriteDTO, UpdatePostStatusDTO } from '@/domain/posts/dto';
 import { NewPost } from '@/domain/posts/PostRepository';
+import { toPostResponseDTO } from '@/domain/posts/mapper/toPostResponseDTO';
 import { PostRepositoryPrisma } from '@/infrastructure/posts/PostRepositoryPrisma';
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
 import { ForbiddenError } from '@/infrastructure/errors/ForbiddenError';
@@ -47,22 +49,7 @@ const lostDate = (value: unknown): Date | null => {
   return date;
 };
 
-type PostInput = {
-  name?: unknown;
-  description?: unknown;
-  type?: unknown;
-  zone?: unknown;
-  color?: unknown;
-  size?: unknown;
-  sex?: unknown;
-  age?: unknown;
-  breed?: unknown;
-  neutered?: unknown;
-  lostAt?: unknown;
-  marks?: unknown;
-};
-
-const readPost = (input: PostInput): NewPost => {
+const readPost = (input: PostWriteDTO): NewPost => {
   const name = clean(input.name);
   const description = clean(input.description);
   const type =
@@ -98,25 +85,27 @@ const readPost = (input: PostInput): NewPost => {
   };
 };
 
-export const createPost = async (publisherId: string, input: PostInput) => {
-  return postRepository.create(publisherId, readPost(input));
+export const createPost = async (publisherId: string, input: PostWriteDTO) => {
+  return toPostResponseDTO(await postRepository.create(publisherId, readPost(input)));
 };
 
 export const listSeekingPosts = async () => {
-  return postRepository.findSeeking();
+  const posts = await postRepository.findSeeking();
+  return posts.map(toPostResponseDTO);
 };
 
 export const listMyPosts = async (publisherId: string) => {
-  return postRepository.findByPublisher(publisherId);
+  const posts = await postRepository.findByPublisher(publisherId);
+  return posts.map(toPostResponseDTO);
 };
 
 export const getPost = async (postId: string) => {
   const post = await postRepository.findById(postId);
   if (!post) throw new BadRequestError('Post not found');
-  return post;
+  return toPostResponseDTO(post);
 };
 
-export const updatePost = async (postId: string, actorId: string, input: PostInput) => {
+export const updatePost = async (postId: string, actorId: string, input: PostWriteDTO) => {
   const details = readPost(input);
   const post = await postRepository.findById(postId);
   if (!post) throw new BadRequestError('Post not found');
@@ -124,13 +113,19 @@ export const updatePost = async (postId: string, actorId: string, input: PostInp
     throw new ForbiddenError('Only the person who published this post can edit it');
   }
 
-  return postRepository.update(postId, details);
+  return toPostResponseDTO(await postRepository.update(postId, details));
 };
 
-export const updatePostStatus = async (postId: string, actorId: string, status: unknown) => {
+export const updatePostStatus = async (
+  postId: string,
+  actorId: string,
+  input: UpdatePostStatusDTO
+) => {
+  const status = input.status;
   if (typeof status !== 'string' || !STATUSES.includes(status as PostStatus)) {
     throw new BadRequestError('Invalid status');
   }
+  const nextStatus = status as PostStatus;
 
   const post = await postRepository.findById(postId);
   if (!post) throw new BadRequestError('Post not found');
@@ -138,5 +133,5 @@ export const updatePostStatus = async (postId: string, actorId: string, status: 
     throw new ForbiddenError('Only the person who published this post can change its status');
   }
 
-  return postRepository.updateStatus(postId, status as PostStatus);
+  return toPostResponseDTO(await postRepository.updateStatus(postId, nextStatus));
 };
