@@ -393,7 +393,7 @@
                         <span class="auth-badge">Protected</span>
                     </div>
                     <div class="endpoint-body">
-                        <div class="description">Publishes a post. <code>type</code> is <code>ADOPCION</code> or <code>PERDIDO</code>. If omitted, it is <code>ADOPCION</code>. The animal is part of the name and the description. Optional details: <code>zone</code>, <code>color</code>, <code>size</code> (<code>CHICO</code>, <code>MEDIANO</code>, <code>GRANDE</code>), <code>sex</code> (<code>HEMBRA</code>, <code>MACHO</code>, <code>NO_SE</code>), <code>age</code> and <code>breed</code>. <code>neutered</code> (<code>SI</code>, <code>NO</code>, <code>NO_SE</code>) is kept only for <code>ADOPCION</code>. <code>lostAt</code> (<code>YYYY-MM-DD</code>) and <code>marks</code> (collar, tag or distinctive marks, free text) are kept only for <code>PERDIDO</code>. It starts as <code>EN_BUSQUEDA</code>. The signed-in user is the publisher. The publication date is <code>createdAt</code>.</div>
+                        <div class="description">Publishes a post. <code>type</code> is <code>ADOPCION</code>, <code>PERDIDO</code> or <code>TRANSITO</code>. If omitted, it is <code>ADOPCION</code>. The animal is part of the name and the description. Optional details: <code>zone</code>, <code>color</code>, <code>size</code> (<code>CHICO</code>, <code>MEDIANO</code>, <code>GRANDE</code>), <code>sex</code> (<code>HEMBRA</code>, <code>MACHO</code>, <code>NO_SE</code>), <code>age</code> and <code>breed</code>. <code>neutered</code> (<code>SI</code>, <code>NO</code>, <code>NO_SE</code>) is kept for <code>ADOPCION</code> and <code>TRANSITO</code>. <code>lostAt</code> (<code>YYYY-MM-DD</code>) and <code>marks</code> (collar, tag or distinctive marks, free text) are kept only for <code>PERDIDO</code>. It starts as <code>EN_BUSQUEDA</code>. The signed-in user is the publisher. The publication date is <code>createdAt</code>.</div>
                         <pre><code>{
   "name": "Luna",
   "description": "Gata que busca casa",
@@ -449,7 +449,7 @@
                         <span class="auth-badge">Protected</span>
                     </div>
                     <div class="endpoint-body">
-                        <div class="description">Replaces the text of a post. Only the publisher can do it. The body uses the same fields as publish. <code>neutered</code> is kept only for <code>ADOPCION</code>. <code>lostAt</code> and <code>marks</code> are kept only for <code>PERDIDO</code>. Switching type drops the fields that no longer apply. Status, publisher and <code>createdAt</code> stay as they are.</div>
+                        <div class="description">Replaces the text of a post. Only the publisher can do it. The body uses the same fields as publish. <code>neutered</code> is kept for <code>ADOPCION</code> and <code>TRANSITO</code>. <code>lostAt</code> and <code>marks</code> are kept only for <code>PERDIDO</code>. Switching type drops the fields that no longer apply. Status, publisher and <code>createdAt</code> stay as they are.</div>
                     </div>
                 </div>
 
@@ -527,7 +527,7 @@
                         <span class="auth-badge">Protected</span>
                     </div>
                     <div class="endpoint-body">
-                        <div class="description">Deletes every message between the signed-in user and that person. The contact, if there is one, stays. The socket notice goes to both.</div>
+                        <div class="description">Hides the conversation for the signed-in user. The other person still sees the messages. A later message shows up again. The contact, if there is one, stays. The socket notice goes only to the person who cleared it.</div>
                     </div>
                 </div>
 

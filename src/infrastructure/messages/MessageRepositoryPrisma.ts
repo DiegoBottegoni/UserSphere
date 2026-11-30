@@ -30,12 +30,16 @@ export class MessageRepositoryPrisma implements MessageRepository {
   }
 
   async getConversation(userId: string, otherUserId: string): Promise<Message[]> {
+    const cleared = await prisma.conversationClear.findUnique({
+      where: { userId_otherUserId: { userId, otherUserId } },
+    });
     const messages = await prisma.message.findMany({
       where: {
         OR: [
           { senderId: userId, receiverId: otherUserId },
           { senderId: otherUserId, receiverId: userId },
         ],
+        ...(cleared ? { createdAt: { gt: cleared.clearedAt } } : {}),
       },
       orderBy: { createdAt: 'asc' },
       include: {
@@ -73,7 +77,15 @@ export class MessageRepositoryPrisma implements MessageRepository {
       GREATEST("senderId", "receiverId")
     ) *
     FROM "Message"
-    WHERE "senderId" = ${userId} OR "receiverId" = ${userId}
+    WHERE ("senderId" = ${userId} OR "receiverId" = ${userId})
+      AND "createdAt" > COALESCE((
+        SELECT "clearedAt" FROM "ConversationClear"
+        WHERE "userId" = ${userId}
+          AND "otherUserId" = CASE
+            WHEN "Message"."senderId" = ${userId} THEN "Message"."receiverId"
+            ELSE "Message"."senderId"
+          END
+      ), to_timestamp(0))
     ORDER BY
       LEAST("senderId", "receiverId"),
       GREATEST("senderId", "receiverId"),
@@ -177,13 +189,10 @@ export class MessageRepositoryPrisma implements MessageRepository {
   }
 
   async deleteConversation(userId: string, otherUserId: string): Promise<void> {
-    await prisma.message.deleteMany({
-      where: {
-        OR: [
-          { senderId: userId, receiverId: otherUserId },
-          { senderId: otherUserId, receiverId: userId },
-        ],
-      },
+    await prisma.conversationClear.upsert({
+      where: { userId_otherUserId: { userId, otherUserId } },
+      create: { userId, otherUserId },
+      update: { clearedAt: new Date() },
     });
   }
 }

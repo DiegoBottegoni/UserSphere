@@ -32,6 +32,7 @@ model User {
   messagesSent        Message[]    @relation("sender")
   messagesReceived    Message[]    @relation("receiver")
   posts               Post[]
+  conversationClears  ConversationClear[]
 }
 
 model Friendship {
@@ -99,6 +100,16 @@ model Post {
 enum PostType {
   ADOPCION
   PERDIDO
+  TRANSITO
+}
+
+model ConversationClear {
+  userId      String
+  otherUserId String
+  clearedAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, otherUserId])
 }
 
 enum PostStatus {

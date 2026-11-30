@@ -119,10 +119,9 @@ export const deleteConversation = async (req: Request, res: Response) => {
     if (!otherUserId) return res.status(400).json({ message: 'Missing user id' });
 
     await messageService.deleteConversation(userId, otherUserId);
-    const payload = { participantIds: [userId, otherUserId] };
-    for (const participantId of payload.participantIds) {
-      const socketId = connectedUsers.get(participantId);
-      if (socketId) io.to(socketId).emit('conversation:deleted', payload);
+    const socketId = connectedUsers.get(userId);
+    if (socketId) {
+      io.to(socketId).emit('conversation:deleted', { participantIds: [userId, otherUserId] });
     }
     return res.json({ message: 'Conversation deleted' });
   } catch (error) {

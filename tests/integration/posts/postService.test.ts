@@ -113,6 +113,22 @@ describe('PostService Integration Tests', () => {
     );
   });
 
+  it('keeps neutered on a transit post and drops lost-animal fields', async () => {
+    const post = await createPost(aliceId, {
+      name: 'Luna',
+      description: 'Busca tránsito',
+      type: 'TRANSITO',
+      neutered: 'NO',
+      lostAt: '2026-11-01',
+      marks: 'Chapita',
+    });
+
+    expect(post.type).toBe('TRANSITO');
+    expect(post.neutered).toBe('NO');
+    expect(post.lostAt).toBeNull();
+    expect(post.marks).toBeNull();
+  });
+
   it('rejects an unknown type', async () => {
     await expect(
       createPost(aliceId, { name: 'Loro', description: 'Busca casa', type: 'EN_VENTA' })

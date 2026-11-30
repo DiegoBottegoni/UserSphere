@@ -7,7 +7,7 @@ import { ForbiddenError } from '@/infrastructure/errors/ForbiddenError';
 const postRepository = new PostRepositoryPrisma();
 
 const STATUSES = [PostStatus.EN_BUSQUEDA, PostStatus.RESERVADO, PostStatus.ADOPTADO];
-const TYPES = [PostType.ADOPCION, PostType.PERDIDO];
+const TYPES = [PostType.ADOPCION, PostType.PERDIDO, PostType.TRANSITO];
 const SIZES = [PostSize.CHICO, PostSize.MEDIANO, PostSize.GRANDE];
 const SEXES = [PostSex.HEMBRA, PostSex.MACHO, PostSex.NO_SE];
 const NEUTERED = [Neutered.SI, Neutered.NO, Neutered.NO_SE];
@@ -89,7 +89,10 @@ const readPost = (input: PostInput): NewPost => {
     sex: oneOf(input.sex, SEXES, 'sex'),
     age: optionalText(input.age),
     breed: optionalText(input.breed),
-    neutered: postType === PostType.ADOPCION ? oneOf(input.neutered, NEUTERED, 'neutered') : null,
+    neutered:
+      postType === PostType.ADOPCION || postType === PostType.TRANSITO
+        ? oneOf(input.neutered, NEUTERED, 'neutered')
+        : null,
     lostAt: postType === PostType.PERDIDO ? lostDate(input.lostAt) : null,
     marks: postType === PostType.PERDIDO ? optionalText(input.marks) : null,
   };

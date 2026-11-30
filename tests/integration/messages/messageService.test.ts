@@ -142,7 +142,7 @@ describe('MessageService Integration Tests', () => {
   });
 
   describe('deleteConversation', () => {
-    it('deletes the messages between two people and leaves a contact in place', async () => {
+    it('hides the chat for the person who clears it and leaves it for the other', async () => {
       await sendMessage(aliceId, bobId, 'Hola');
       await sendMessage(bobId, aliceId, 'Hola');
       const contact = await prisma.friendship.create({
@@ -151,10 +151,13 @@ describe('MessageService Integration Tests', () => {
 
       await deleteConversation(aliceId, bobId);
 
-      expect(await prisma.message.count({ where: { senderId: aliceId, receiverId: bobId } })).toBe(
-        0
-      );
+      expect(await getConversation(aliceId, bobId)).toHaveLength(0);
+      expect(await getConversation(bobId, aliceId)).toHaveLength(2);
       expect(await prisma.friendship.findUnique({ where: { id: contact.id } })).not.toBeNull();
+
+      await sendMessage(bobId, aliceId, 'Después');
+      expect(await getConversation(aliceId, bobId)).toHaveLength(1);
+      expect(await getConversation(bobId, aliceId)).toHaveLength(3);
     });
   });
 });
