@@ -4,6 +4,7 @@ import {
   getLastMessages,
   markAsRead,
   deleteMessage,
+  deleteConversation,
 } from '@/features/messages/messageService';
 import { prisma } from '@/infrastructure/prisma/client';
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
@@ -103,9 +104,7 @@ describe('MessageService Integration Tests', () => {
     it('should throw BadRequestError if sender tries to mark own message', async () => {
       const message = await sendMessage(aliceId, bobId, 'Test');
 
-      await expect(markAsRead(message.id, aliceId)).rejects.toThrow(
-        BadRequestError
-      );
+      await expect(markAsRead(message.id, aliceId)).rejects.toThrow(BadRequestError);
     });
 
     it('should throw UnauthorizedError if unauthorized user tries to mark', async () => {
@@ -119,9 +118,7 @@ describe('MessageService Integration Tests', () => {
         },
       });
 
-      await expect(markAsRead(message.id, charlie.id)).rejects.toThrow(
-        UnauthorizedError
-      );
+      await expect(markAsRead(message.id, charlie.id)).rejects.toThrow(UnauthorizedError);
     });
   });
 
@@ -141,6 +138,23 @@ describe('MessageService Integration Tests', () => {
       const message = await sendMessage(aliceId, bobId, 'Keep');
 
       await expect(deleteMessage(message.id, bobId)).rejects.toThrow(ForbiddenError);
+    });
+  });
+
+  describe('deleteConversation', () => {
+    it('deletes the messages between two people and leaves a contact in place', async () => {
+      await sendMessage(aliceId, bobId, 'Hola');
+      await sendMessage(bobId, aliceId, 'Hola');
+      const contact = await prisma.friendship.create({
+        data: { requesterId: aliceId, receiverId: bobId, status: 'ACCEPTED' },
+      });
+
+      await deleteConversation(aliceId, bobId);
+
+      expect(await prisma.message.count({ where: { senderId: aliceId, receiverId: bobId } })).toBe(
+        0
+      );
+      expect(await prisma.friendship.findUnique({ where: { id: contact.id } })).not.toBeNull();
     });
   });
 });

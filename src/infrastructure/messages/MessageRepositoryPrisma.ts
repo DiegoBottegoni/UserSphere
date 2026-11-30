@@ -175,4 +175,15 @@ export class MessageRepositoryPrisma implements MessageRepository {
   async deleteMessage(messageId: string): Promise<void> {
     await prisma.message.delete({ where: { id: messageId } });
   }
+
+  async deleteConversation(userId: string, otherUserId: string): Promise<void> {
+    await prisma.message.deleteMany({
+      where: {
+        OR: [
+          { senderId: userId, receiverId: otherUserId },
+          { senderId: otherUserId, receiverId: userId },
+        ],
+      },
+    });
+  }
 }

@@ -3,6 +3,7 @@ import {
   acceptRequest,
   rejectFriendRequest,
   blockUser,
+  removeContact,
   getPendingRequests,
   getSentRequests,
   getAllFriends,
@@ -46,9 +47,7 @@ describe('FriendshipService Integration Tests', () => {
     });
 
     it('should throw BadRequestError if sending request to self', async () => {
-      await expect(sendRequest(aliceId, aliceId)).rejects.toThrow(
-        BadRequestError
-      );
+      await expect(sendRequest(aliceId, aliceId)).rejects.toThrow(BadRequestError);
     });
   });
 
@@ -70,12 +69,33 @@ describe('FriendshipService Integration Tests', () => {
 
       expect(result.requesterId).toBe(aliceId);
       expect(result.receiverId).toBe(bobId);
-      
+
       // Verify it was deleted
       const found = await prisma.friendship.findUnique({
         where: { id: friendship.id },
       });
       expect(found).toBeNull();
+    });
+  });
+
+  describe('removeContact', () => {
+    it('removes the contact and leaves the messages', async () => {
+      const friendship = await sendRequest(aliceId, bobId);
+      await acceptRequest(friendship.id, bobId);
+      const message = await prisma.message.create({
+        data: { senderId: aliceId, receiverId: bobId, content: 'Nos vemos en el parque' },
+      });
+
+      await removeContact(friendship.id, aliceId);
+
+      expect(await prisma.friendship.findUnique({ where: { id: friendship.id } })).toBeNull();
+      expect(await prisma.message.findUnique({ where: { id: message.id } })).not.toBeNull();
+    });
+
+    it('refuses to remove a request that is not a contact yet', async () => {
+      const friendship = await sendRequest(aliceId, bobId);
+
+      await expect(removeContact(friendship.id, aliceId)).rejects.toThrow(BadRequestError);
     });
   });
 
@@ -98,7 +118,7 @@ describe('FriendshipService Integration Tests', () => {
       expect(pending.length).toBeGreaterThanOrEqual(1);
       expect(pending[0]).toBeDefined();
       expect(pending[0]!.status).toBe('PENDING');
-      expect(pending[0]!.requester?.id).toBe(aliceId); 
+      expect(pending[0]!.requester?.id).toBe(aliceId);
     });
   });
 
@@ -111,7 +131,7 @@ describe('FriendshipService Integration Tests', () => {
       expect(sent.length).toBeGreaterThanOrEqual(1);
       expect(sent[0]).toBeDefined();
       expect(sent[0]!.status).toBe('PENDING');
-      expect(sent[0]!.receiver?.id).toBe(bobId); 
+      expect(sent[0]!.receiver?.id).toBe(bobId);
     });
   });
 

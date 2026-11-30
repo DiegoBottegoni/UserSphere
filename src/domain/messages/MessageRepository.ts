@@ -9,4 +9,5 @@ export interface MessageRepository {
   markAsDelivered(messageId: string): Promise<Message>;
   findById(messageId: string): Promise<Message | null>;
   deleteMessage(messageId: string): Promise<void>;
+  deleteConversation(userId: string, otherUserId: string): Promise<void>;
 }

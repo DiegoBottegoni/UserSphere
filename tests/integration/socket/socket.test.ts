@@ -16,7 +16,7 @@ describe('Socket Integration Tests', () => {
   let serverUrl = '';
 
   beforeAll(async () => {
-    await new Promise<void>((resolve) => {
+    await new Promise<void>(resolve => {
       server.listen(0, () => resolve());
     });
     const address = server.address();
@@ -30,9 +30,9 @@ describe('Socket Integration Tests', () => {
     // Cleanup sockets
     if (aliceSocket) aliceSocket.close();
     if (bobSocket) bobSocket.close();
-    
+
     // Close server
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await new Promise<void>(resolve => server.close(() => resolve()));
   });
 
   test('should exchange messages between Alice and Bob', async () => {
@@ -60,7 +60,7 @@ describe('Socket Integration Tests', () => {
       reconnection: false,
     });
 
-    await new Promise<void>((resolve) => {
+    await new Promise<void>(resolve => {
       let connectedCount = 0;
       const onConnect = () => {
         connectedCount++;
@@ -78,8 +78,8 @@ describe('Socket Integration Tests', () => {
     };
 
     // Setup listener on Bob BEFORE sending
-    const receivePromise = new Promise<any>((resolve) => {
-      bobSocket.on('message:new', (msg) => {
+    const receivePromise = new Promise<any>(resolve => {
+      bobSocket.on('message:new', msg => {
         resolve(msg);
       });
     });
@@ -93,8 +93,8 @@ describe('Socket Integration Tests', () => {
     expect(receivedMsg.senderId).toBe(aliceId);
 
     // 5. Send Read Receipt Bob -> Alice
-    const readPromise = new Promise<any>((resolve) => {
-      aliceSocket.on('message:read', (msg) => {
+    const readPromise = new Promise<any>(resolve => {
+      aliceSocket.on('message:read', msg => {
         resolve(msg);
       });
     });

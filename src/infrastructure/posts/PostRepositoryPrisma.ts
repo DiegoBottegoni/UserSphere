@@ -1,6 +1,6 @@
-import { PostStatus, PostType } from '@prisma/client';
+import { PostStatus } from '@prisma/client';
 import { prisma } from '@/infrastructure/prisma/client';
-import { PostRepository, PostWithPublisher } from '@/domain/posts/PostRepository';
+import { NewPost, PostRepository, PostWithPublisher } from '@/domain/posts/PostRepository';
 
 const includePublisher = {
   publisher: {
@@ -12,18 +12,11 @@ const includePublisher = {
 } as const;
 
 export class PostRepositoryPrisma implements PostRepository {
-  async create(
-    publisherId: string,
-    name: string,
-    description: string,
-    type: PostType
-  ): Promise<PostWithPublisher> {
+  async create(publisherId: string, post: NewPost): Promise<PostWithPublisher> {
     return prisma.post.create({
       data: {
         publisherId,
-        name,
-        description,
-        type,
+        ...post,
         status: PostStatus.EN_BUSQUEDA,
       },
       include: includePublisher,
@@ -32,7 +25,7 @@ export class PostRepositoryPrisma implements PostRepository {
 
   async findSeeking(): Promise<PostWithPublisher[]> {
     return prisma.post.findMany({
-      where: { status: PostStatus.EN_BUSQUEDA },
+      where: { status: { in: [PostStatus.EN_BUSQUEDA, PostStatus.RESERVADO] } },
       include: includePublisher,
       orderBy: { createdAt: 'desc' },
     });
@@ -49,6 +42,14 @@ export class PostRepositoryPrisma implements PostRepository {
   async findById(id: string): Promise<PostWithPublisher | null> {
     return prisma.post.findUnique({
       where: { id },
+      include: includePublisher,
+    });
+  }
+
+  async update(id: string, post: NewPost): Promise<PostWithPublisher> {
+    return prisma.post.update({
+      where: { id },
+      data: post,
       include: includePublisher,
     });
   }

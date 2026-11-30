@@ -1,3 +1,4 @@
+import { FriendshipStatus } from '@prisma/client';
 import { FriendshipRepositoryPrisma } from '@/infrastructure/friendships/FriendshipRepositoryPrisma';
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
 import { ForbiddenError } from '@/infrastructure/errors/ForbiddenError';
@@ -31,6 +32,18 @@ export const rejectFriendRequest = async (friendshipId: string, actorId: string)
     throw new ForbiddenError('Only the invited user can reject this request');
   }
   return friendshipRepository.rejectRequest(friendshipId);
+};
+
+export const removeContact = async (friendshipId: string, actorId: string) => {
+  const friendship = await loadFriendship(friendshipId);
+  if (friendship.requesterId !== actorId && friendship.receiverId !== actorId) {
+    throw new ForbiddenError('Only the people in this friendship can remove it');
+  }
+  if (friendship.status !== FriendshipStatus.ACCEPTED) {
+    throw new BadRequestError('Only a contact can be removed');
+  }
+  await friendshipRepository.removeContact(friendshipId);
+  return { requesterId: friendship.requesterId, receiverId: friendship.receiverId };
 };
 
 export const blockUser = async (friendshipId: string, actorId: string) => {

@@ -70,6 +70,8 @@ export const removeUser = async (req: Request, res: Response, next: NextFunction
     }
 
     await deleteUser(id);
+    res.clearCookie('accessToken');
+    res.clearCookie('refreshToken');
     return res.status(204).send();
   } catch (err) {
     next(err);

@@ -65,7 +65,7 @@ describe('errorHandler Middleware', () => {
     it('should result in same response as AppError(503)', () => {
       const res2 = createMockRes();
       const next2 = jest.fn();
-      
+
       const serviceUnavailableError = new ServiceUnavailableError('Database unavailable');
       const appError503 = new AppError(503, 'Database unavailable');
 

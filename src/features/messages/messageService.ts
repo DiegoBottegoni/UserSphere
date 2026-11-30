@@ -39,6 +39,13 @@ export const markAsRead = async (messageId: string, userId: string) => {
   return await messageRepo.markAsRead(messageId);
 };
 
+export const deleteConversation = async (actorId: string, otherUserId: string) => {
+  if (!otherUserId || actorId === otherUserId) {
+    throw new BadRequestError('Invalid conversation');
+  }
+  await messageRepo.deleteConversation(actorId, otherUserId);
+};
+
 export const deleteMessage = async (messageId: string, actorId: string) => {
   const message = await messageRepo.findById(messageId);
 

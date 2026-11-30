@@ -50,11 +50,7 @@ describe('MessageController Unit Tests', () => {
 
       await sendMessage(req as Request, res as Response);
 
-      expect(messageService.sendMessage).toHaveBeenCalledWith(
-        'user-1',
-        'user-2',
-        'Hello'
-      );
+      expect(messageService.sendMessage).toHaveBeenCalledWith('user-1', 'user-2', 'Hello');
       expect(res.status).toHaveBeenCalledWith(201);
       expect(res.json).toHaveBeenCalledWith(mockMessage);
     });
@@ -75,16 +71,11 @@ describe('MessageController Unit Tests', () => {
     it('should return conversation messages', async () => {
       req.params = { otherUserId: 'user-2' };
       const mockMessages = [{ id: 'msg-1', content: 'Hi' }];
-      (messageService.getConversation as jest.Mock).mockResolvedValue(
-        mockMessages
-      );
+      (messageService.getConversation as jest.Mock).mockResolvedValue(mockMessages);
 
       await getConversation(req as Request, res as Response);
 
-      expect(messageService.getConversation).toHaveBeenCalledWith(
-        'user-1',
-        'user-2'
-      );
+      expect(messageService.getConversation).toHaveBeenCalledWith('user-1', 'user-2');
       expect(res.json).toHaveBeenCalledWith(mockMessages);
     });
   });
@@ -92,9 +83,7 @@ describe('MessageController Unit Tests', () => {
   describe('getLastMessages', () => {
     it('should return last messages for user', async () => {
       const mockLastMessages = [{ id: 'msg-1' }];
-      (messageService.getLastMessages as jest.Mock).mockResolvedValue(
-        mockLastMessages
-      );
+      (messageService.getLastMessages as jest.Mock).mockResolvedValue(mockLastMessages);
 
       await getLastMessages(req as Request, res as Response);
 

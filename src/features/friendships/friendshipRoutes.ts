@@ -5,6 +5,7 @@ import {
   acceptRequest,
   rejectFriendRequest,
   blockUser,
+  removeContact,
   getPendingRequests,
   getSentRequests,
   getAllFriends,
@@ -16,6 +17,7 @@ router.post('/:receiverId', verifyUserSession, sendRequest);
 router.put('/:friendshipId/accept', verifyUserSession, acceptRequest);
 router.patch('/:friendshipId/reject', verifyUserSession, rejectFriendRequest);
 router.patch('/:friendshipId/block', verifyUserSession, blockUser);
+router.delete('/:friendshipId', verifyUserSession, removeContact);
 router.get('/pending', verifyUserSession, getPendingRequests);
 router.get('/pending/sent', verifyUserSession, getSentRequests);
 router.get('/', verifyUserSession, getAllFriends);

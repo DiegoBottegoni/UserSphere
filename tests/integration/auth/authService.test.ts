@@ -16,7 +16,7 @@ describe('AuthService Integration Tests', () => {
 
   // Since global setup resets DB before each test, we need to create data per test or in beforeEach
   // However, for the register test we want a clean slate.
-  
+
   describe('registerUser', () => {
     it('should register a new user and return tokens', async () => {
       const email = `reg-${Date.now()}@test.com`;
@@ -39,31 +39,28 @@ describe('AuthService Integration Tests', () => {
       const email = `dup-${Date.now()}@test.com`;
       // Create first user
       await registerUser('User 1', email, testPassword);
-      
+
       // Try duplicate
       await expect(registerUser('User 2', email, testPassword)).rejects.toThrow(
         new BadRequestError('Could not create the account')
-      ); 
+      );
     });
   });
 
   describe('loginUser', () => {
     beforeEach(async () => {
-       const user = await prisma.user.create({
-         data: {
-           name: 'Login User',
-           email: testEmail,
-           passwordHash: await import('bcryptjs').then(b => b.hash(testPassword, 10))
-         }
-       });
-       createdUserId = user.id;
+      const user = await prisma.user.create({
+        data: {
+          name: 'Login User',
+          email: testEmail,
+          passwordHash: await import('bcryptjs').then(b => b.hash(testPassword, 10)),
+        },
+      });
+      createdUserId = user.id;
     });
 
     it('should login successfully with correct credentials', async () => {
-      const { user, accessToken, refreshToken } = await loginUser(
-        testEmail,
-        testPassword
-      );
+      const { user, accessToken, refreshToken } = await loginUser(testEmail, testPassword);
 
       expect(user.id).toBe(createdUserId);
       expect(accessToken).toBeDefined();
@@ -81,20 +78,22 @@ describe('AuthService Integration Tests', () => {
 
   describe('refreshAccessToken', () => {
     beforeEach(async () => {
-       const user = await prisma.user.create({
-         data: {
-           name: 'Refresh User',
-           email: testEmail,
-           passwordHash: 'hash'
-         }
-       });
-       createdUserId = user.id;
+      const user = await prisma.user.create({
+        data: {
+          name: 'Refresh User',
+          email: testEmail,
+          passwordHash: 'hash',
+        },
+      });
+      createdUserId = user.id;
     });
 
     it('should issue a new access token with valid refresh token', async () => {
       // Manually generate a valid refresh token for this user
-      const validRefreshToken = jwt.sign({ id: createdUserId }, process.env.JWT_REFRESH_SECRET!, { expiresIn: '7d' });
-      
+      const validRefreshToken = jwt.sign({ id: createdUserId }, process.env.JWT_REFRESH_SECRET!, {
+        expiresIn: '7d',
+      });
+
       const newAccessToken = await refreshAccessToken(validRefreshToken);
 
       expect(newAccessToken).toBeDefined();
@@ -104,16 +103,16 @@ describe('AuthService Integration Tests', () => {
   });
 
   describe('logoutUser', () => {
-     beforeEach(async () => {
-       const user = await prisma.user.create({
-         data: {
-           name: 'Logout User',
-           email: testEmail,
-           passwordHash: 'hash',
-           isOnline: true
-         }
-       });
-       createdUserId = user.id;
+    beforeEach(async () => {
+      const user = await prisma.user.create({
+        data: {
+          name: 'Logout User',
+          email: testEmail,
+          passwordHash: 'hash',
+          isOnline: true,
+        },
+      });
+      createdUserId = user.id;
     });
 
     it('should set user to offline', async () => {

@@ -12,6 +12,7 @@ export interface FriendshipRepository {
   acceptRequest(friendshipId: string): Promise<FriendshipWithRelations>;
   rejectRequest(friendshipId: string): Promise<{ requesterId: string; receiverId: string }>;
   blockUser(friendshipId: string): Promise<Friendship>;
+  removeContact(friendshipId: string): Promise<void>;
   getPendingRequests(userId: string): Promise<FriendshipWithRelations[]>;
   getSentRequests(userId: string): Promise<FriendshipWithRelations[]>;
   getAllFriends(userId: string): Promise<FriendshipWithRelations[]>;

@@ -87,6 +87,10 @@ export class FriendshipRepositoryPrisma implements FriendshipRepository {
     return { requesterId, receiverId };
   }
 
+  async removeContact(friendshipId: string): Promise<void> {
+    await prisma.friendship.delete({ where: { id: friendshipId } });
+  }
+
   async blockUser(friendshipId: string): Promise<Friendship> {
     return prisma.friendship.update({
       where: { id: friendshipId },

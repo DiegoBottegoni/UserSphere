@@ -1,4 +1,4 @@
-import { Post, PostStatus, PostType } from '@prisma/client';
+import { Neutered, Post, PostSex, PostSize, PostStatus, PostType } from '@prisma/client';
 
 export type PostPublisher = {
   id: string;
@@ -9,15 +9,26 @@ export type PostWithPublisher = Post & {
   publisher: PostPublisher;
 };
 
+export type NewPost = {
+  name: string;
+  description: string;
+  type: PostType;
+  zone: string | null;
+  color: string | null;
+  size: PostSize | null;
+  sex: PostSex | null;
+  age: string | null;
+  breed: string | null;
+  neutered: Neutered | null;
+  lostAt: Date | null;
+  marks: string | null;
+};
+
 export interface PostRepository {
-  create(
-    publisherId: string,
-    name: string,
-    description: string,
-    type: PostType
-  ): Promise<PostWithPublisher>;
+  create(publisherId: string, post: NewPost): Promise<PostWithPublisher>;
   findSeeking(): Promise<PostWithPublisher[]>;
   findByPublisher(publisherId: string): Promise<PostWithPublisher[]>;
   findById(id: string): Promise<PostWithPublisher | null>;
+  update(id: string, post: NewPost): Promise<PostWithPublisher>;
   updateStatus(id: string, status: PostStatus): Promise<PostWithPublisher>;
 }

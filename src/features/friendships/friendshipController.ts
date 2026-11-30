@@ -86,6 +86,27 @@ export const rejectFriendRequest = async (req: Request, res: Response) => {
   }
 };
 
+export const removeContact = async (req: Request, res: Response) => {
+  try {
+    const userId = actorId(req, res);
+    if (!userId) return;
+    const { friendshipId } = req.params;
+    if (!friendshipId) return res.status(400).json({ message: 'Missing friendshipId parameter' });
+
+    const result = await friendshipService.removeContact(friendshipId, userId);
+    const notice = { friendshipId };
+
+    const s1 = connectedUsers.get(result.requesterId);
+    const s2 = connectedUsers.get(result.receiverId);
+    if (s1) io.to(s1).emit('friend:removed', notice);
+    if (s2) io.to(s2).emit('friend:removed', notice);
+
+    return res.status(200).json({ message: 'Contact removed' });
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
 export const blockUser = async (req: Request, res: Response) => {
   try {
     const userId = actorId(req, res);

@@ -7,7 +7,6 @@ import {
 } from '@/features/users/userService';
 
 describe('UserService Integration Tests', () => {
-
   describe('createUser', () => {
     it('should create a new user', async () => {
       const email = `create-${Date.now()}@example.com`;

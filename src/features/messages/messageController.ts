@@ -111,6 +111,28 @@ export const markAsRead = async (req: Request, res: Response) => {
 // ============================
 // DELETE /messages/:messageId
 // ============================
+export const deleteConversation = async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    const { otherUserId } = req.params;
+    if (!userId) return res.status(401).json({ message: 'Unauthorized' });
+    if (!otherUserId) return res.status(400).json({ message: 'Missing user id' });
+
+    await messageService.deleteConversation(userId, otherUserId);
+    const payload = { participantIds: [userId, otherUserId] };
+    for (const participantId of payload.participantIds) {
+      const socketId = connectedUsers.get(participantId);
+      if (socketId) io.to(socketId).emit('conversation:deleted', payload);
+    }
+    return res.json({ message: 'Conversation deleted' });
+  } catch (error) {
+    if (error instanceof AppError) {
+      return res.status(error.statusCode).json({ message: error.message });
+    }
+    return res.status(400).json({ message: (error as Error).message });
+  }
+};
+
 export const deleteMessage = async (req: Request, res: Response) => {
   try {
     const { messageId } = req.params;

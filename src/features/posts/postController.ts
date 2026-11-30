@@ -49,6 +49,31 @@ export const getMyPosts = async (req: Request, res: Response) => {
   }
 };
 
+export const getOnePost = async (req: Request, res: Response) => {
+  try {
+    if (!actorId(req, res)) return;
+    const { id } = req.params;
+    if (!id) return res.status(400).json({ message: 'Missing post id' });
+    const post = await postService.getPost(id);
+    return res.status(200).json(post);
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
+export const editPost = async (req: Request, res: Response) => {
+  try {
+    const userId = actorId(req, res);
+    if (!userId) return;
+    const { id } = req.params;
+    if (!id) return res.status(400).json({ message: 'Missing post id' });
+    const post = await postService.updatePost(id, userId, req.body);
+    return res.status(200).json(post);
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
 export const changePostStatus = async (req: Request, res: Response) => {
   try {
     const userId = actorId(req, res);

@@ -1,4 +1,5 @@
-import { PostStatus, PostType } from '@prisma/client';
+import { Neutered, PostSex, PostSize, PostStatus, PostType } from '@prisma/client';
+import { NewPost } from '@/domain/posts/PostRepository';
 import { PostRepositoryPrisma } from '@/infrastructure/posts/PostRepositoryPrisma';
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
 import { ForbiddenError } from '@/infrastructure/errors/ForbiddenError';
@@ -7,13 +8,61 @@ const postRepository = new PostRepositoryPrisma();
 
 const STATUSES = [PostStatus.EN_BUSQUEDA, PostStatus.RESERVADO, PostStatus.ADOPTADO];
 const TYPES = [PostType.ADOPCION, PostType.PERDIDO];
+const SIZES = [PostSize.CHICO, PostSize.MEDIANO, PostSize.GRANDE];
+const SEXES = [PostSex.HEMBRA, PostSex.MACHO, PostSex.NO_SE];
+const NEUTERED = [Neutered.SI, Neutered.NO, Neutered.NO_SE];
 
 const clean = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 
-export const createPost = async (
-  publisherId: string,
-  input: { name?: unknown; description?: unknown; type?: unknown }
-) => {
+const optionalText = (value: unknown) => clean(value) || null;
+
+const oneOf = <T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+  label: string
+): T | null => {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string' || !allowed.includes(value as T)) {
+    throw new BadRequestError(`Invalid ${label}`);
+  }
+  return value as T;
+};
+
+const lostDate = (value: unknown): Date | null => {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new BadRequestError('Invalid lost date');
+  }
+  const year = Number(value.slice(0, 4));
+  const month = Number(value.slice(5, 7));
+  const day = Number(value.slice(8, 10));
+  const date = new Date(Date.UTC(year, month - 1, day, 12));
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    throw new BadRequestError('Invalid lost date');
+  }
+  return date;
+};
+
+type PostInput = {
+  name?: unknown;
+  description?: unknown;
+  type?: unknown;
+  zone?: unknown;
+  color?: unknown;
+  size?: unknown;
+  sex?: unknown;
+  age?: unknown;
+  breed?: unknown;
+  neutered?: unknown;
+  lostAt?: unknown;
+  marks?: unknown;
+};
+
+const readPost = (input: PostInput): NewPost => {
   const name = clean(input.name);
   const description = clean(input.description);
   const type =
@@ -29,7 +78,25 @@ export const createPost = async (
     throw new BadRequestError('Invalid type');
   }
 
-  return postRepository.create(publisherId, name, description, type as PostType);
+  const postType = type as PostType;
+  return {
+    name,
+    description,
+    type: postType,
+    zone: optionalText(input.zone),
+    color: optionalText(input.color),
+    size: oneOf(input.size, SIZES, 'size'),
+    sex: oneOf(input.sex, SEXES, 'sex'),
+    age: optionalText(input.age),
+    breed: optionalText(input.breed),
+    neutered: postType === PostType.ADOPCION ? oneOf(input.neutered, NEUTERED, 'neutered') : null,
+    lostAt: postType === PostType.PERDIDO ? lostDate(input.lostAt) : null,
+    marks: postType === PostType.PERDIDO ? optionalText(input.marks) : null,
+  };
+};
+
+export const createPost = async (publisherId: string, input: PostInput) => {
+  return postRepository.create(publisherId, readPost(input));
 };
 
 export const listSeekingPosts = async () => {
@@ -38,6 +105,23 @@ export const listSeekingPosts = async () => {
 
 export const listMyPosts = async (publisherId: string) => {
   return postRepository.findByPublisher(publisherId);
+};
+
+export const getPost = async (postId: string) => {
+  const post = await postRepository.findById(postId);
+  if (!post) throw new BadRequestError('Post not found');
+  return post;
+};
+
+export const updatePost = async (postId: string, actorId: string, input: PostInput) => {
+  const details = readPost(input);
+  const post = await postRepository.findById(postId);
+  if (!post) throw new BadRequestError('Post not found');
+  if (post.publisherId !== actorId) {
+    throw new ForbiddenError('Only the person who published this post can edit it');
+  }
+
+  return postRepository.update(postId, details);
 };
 
 export const updatePostStatus = async (postId: string, actorId: string, status: unknown) => {

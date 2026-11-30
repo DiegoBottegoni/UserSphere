@@ -115,6 +115,7 @@
                             <a href="#friendships-list">List Friends</a>
                             <a href="#friendships-accept">Accept</a>
                             <a href="#friendships-reject">Reject</a>
+                            <a href="#friendships-remove">Remove contact</a>
                             <a href="#friendships-block">Block</a>
                         </div>
                     </li>
@@ -122,7 +123,9 @@
                         <div class="sub-list">
                             <a href="#posts-create">Publish a post</a>
                             <a href="#posts-list">Open posts</a>
+                            <a href="#posts-one">One post</a>
                             <a href="#posts-mine">My posts</a>
+                            <a href="#posts-edit">Edit a post</a>
                             <a href="#posts-status">Change status</a>
                         </div>
                     </li>
@@ -133,6 +136,7 @@
                             <a href="#messages-convo">Get Conversation</a>
                             <a href="#messages-read">Mark as Read</a>
                             <a href="#messages-delete">Delete Message</a>
+                            <a href="#messages-clear">Delete conversation</a>
                         </div>
                     </li>
                 </ul>
@@ -355,6 +359,17 @@
                     </div>
                 </div>
 
+                <div class="endpoint" id="friendships-remove">
+                    <div class="endpoint-header">
+                        <span class="method delete">DELETE</span>
+                        <span class="path">/api/v1/friendships/:friendshipId</span>
+                        <span class="auth-badge">Protected</span>
+                    </div>
+                    <div class="endpoint-body">
+                        <div class="description">Removes an accepted contact. Either person can do it. The private messages stay.</div>
+                    </div>
+                </div>
+
                 <div class="endpoint" id="friendships-block">
                     <div class="endpoint-header">
                         <span class="method patch">PATCH</span>
@@ -378,11 +393,18 @@
                         <span class="auth-badge">Protected</span>
                     </div>
                     <div class="endpoint-body">
-                        <div class="description">Publishes a post. <code>type</code> is <code>ADOPCION</code> or <code>PERDIDO</code>. If omitted, it is <code>ADOPCION</code>. The animal is part of the name and the description. It starts as <code>EN_BUSQUEDA</code>. The signed-in user is the publisher.</div>
+                        <div class="description">Publishes a post. <code>type</code> is <code>ADOPCION</code> or <code>PERDIDO</code>. If omitted, it is <code>ADOPCION</code>. The animal is part of the name and the description. Optional details: <code>zone</code>, <code>color</code>, <code>size</code> (<code>CHICO</code>, <code>MEDIANO</code>, <code>GRANDE</code>), <code>sex</code> (<code>HEMBRA</code>, <code>MACHO</code>, <code>NO_SE</code>), <code>age</code> and <code>breed</code>. <code>neutered</code> (<code>SI</code>, <code>NO</code>, <code>NO_SE</code>) is kept only for <code>ADOPCION</code>. <code>lostAt</code> (<code>YYYY-MM-DD</code>) and <code>marks</code> (collar, tag or distinctive marks, free text) are kept only for <code>PERDIDO</code>. It starts as <code>EN_BUSQUEDA</code>. The signed-in user is the publisher. The publication date is <code>createdAt</code>.</div>
                         <pre><code>{
   "name": "Luna",
   "description": "Gata que busca casa",
-  "type": "ADOPCION"
+  "type": "ADOPCION",
+  "zone": "Palermo",
+  "color": "Negra",
+  "size": "MEDIANO",
+  "sex": "HEMBRA",
+  "age": "2 años",
+  "breed": "Cruza",
+  "neutered": "SI"
 }</code></pre>
                     </div>
                 </div>
@@ -394,7 +416,18 @@
                         <span class="auth-badge">Protected</span>
                     </div>
                     <div class="endpoint-body">
-                        <div class="description">Lists posts whose status is <code>EN_BUSQUEDA</code>, of any type, with the publisher's id and name.</div>
+                        <div class="description">Lists posts whose status is <code>EN_BUSQUEDA</code> or <code>RESERVADO</code>, of any type, with the publisher's id and name. <code>ADOPTADO</code> stays out of this list.</div>
+                    </div>
+                </div>
+
+                <div class="endpoint" id="posts-one">
+                    <div class="endpoint-header">
+                        <span class="method get">GET</span>
+                        <span class="path">/api/v1/posts/:id</span>
+                        <span class="auth-badge">Protected</span>
+                    </div>
+                    <div class="endpoint-body">
+                        <div class="description">Returns one post with its details and the publisher's id and name. This is the Detalles screen.</div>
                     </div>
                 </div>
 
@@ -409,6 +442,17 @@
                     </div>
                 </div>
 
+                <div class="endpoint" id="posts-edit">
+                    <div class="endpoint-header">
+                        <span class="method put">PUT</span>
+                        <span class="path">/api/v1/posts/:id</span>
+                        <span class="auth-badge">Protected</span>
+                    </div>
+                    <div class="endpoint-body">
+                        <div class="description">Replaces the text of a post. Only the publisher can do it. The body uses the same fields as publish. <code>neutered</code> is kept only for <code>ADOPCION</code>. <code>lostAt</code> and <code>marks</code> are kept only for <code>PERDIDO</code>. Switching type drops the fields that no longer apply. Status, publisher and <code>createdAt</code> stay as they are.</div>
+                    </div>
+                </div>
+
                 <div class="endpoint" id="posts-status">
                     <div class="endpoint-header">
                         <span class="method patch">PATCH</span>
@@ -416,7 +460,7 @@
                         <span class="auth-badge">Protected</span>
                     </div>
                     <div class="endpoint-body">
-                        <div class="description">Changes the status to <code>EN_BUSQUEDA</code>, <code>RESERVADO</code> or <code>ADOPTADO</code>. Only the publisher can do it. A post that is no longer seeking disappears from the public list. Messages stay on <code>/api/v1/messages</code>.</div>
+                        <div class="description">Changes the status to <code>EN_BUSQUEDA</code>, <code>RESERVADO</code> or <code>ADOPTADO</code>. Only the publisher can do it. Reserved posts stay on the home list. Adopted ones leave it. Messages stay on <code>/api/v1/messages</code>.</div>
                         <pre><code>{
   "status": "RESERVADO"
 }</code></pre>
@@ -473,6 +517,17 @@
                     </div>
                     <div class="endpoint-body">
                         <div class="description">Mark a specific message as read.</div>
+                    </div>
+                </div>
+
+                <div class="endpoint" id="messages-clear">
+                    <div class="endpoint-header">
+                        <span class="method delete">DELETE</span>
+                        <span class="path">/api/v1/messages/with/:otherUserId</span>
+                        <span class="auth-badge">Protected</span>
+                    </div>
+                    <div class="endpoint-body">
+                        <div class="description">Deletes every message between the signed-in user and that person. The contact, if there is one, stays. The socket notice goes to both.</div>
                     </div>
                 </div>
 

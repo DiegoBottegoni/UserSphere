@@ -47,16 +47,11 @@ describe('FriendshipController Unit Tests', () => {
         receiverId: 'user-2',
         status: 'PENDING',
       };
-      (friendshipService.sendRequest as jest.Mock).mockResolvedValue(
-        mockFriendship
-      );
+      (friendshipService.sendRequest as jest.Mock).mockResolvedValue(mockFriendship);
 
       await sendRequest(req as Request, res as Response);
 
-      expect(friendshipService.sendRequest).toHaveBeenCalledWith(
-        'user-1',
-        'user-2'
-      );
+      expect(friendshipService.sendRequest).toHaveBeenCalledWith('user-1', 'user-2');
       expect(res.status).toHaveBeenCalledWith(201);
       expect(res.json).toHaveBeenCalledWith(mockFriendship);
     });
@@ -79,16 +74,11 @@ describe('FriendshipController Unit Tests', () => {
         receiverId: 'user-2',
         status: 'ACCEPTED',
       };
-      (friendshipService.acceptRequest as jest.Mock).mockResolvedValue(
-        mockFriendship
-      );
+      (friendshipService.acceptRequest as jest.Mock).mockResolvedValue(mockFriendship);
 
       await acceptRequest(req as Request, res as Response);
 
-      expect(friendshipService.acceptRequest).toHaveBeenCalledWith(
-        'friendship-1',
-        'user-1'
-      );
+      expect(friendshipService.acceptRequest).toHaveBeenCalledWith('friendship-1', 'user-1');
       expect(res.status).toHaveBeenCalledWith(200);
     });
   });
@@ -101,9 +91,7 @@ describe('FriendshipController Unit Tests', () => {
         receiverId: 'user-2',
         status: 'REJECTED',
       };
-      (friendshipService.rejectFriendRequest as jest.Mock).mockResolvedValue(
-        mockResult
-      );
+      (friendshipService.rejectFriendRequest as jest.Mock).mockResolvedValue(mockResult);
 
       await rejectFriendRequest(req as Request, res as Response);
 
@@ -123,9 +111,7 @@ describe('FriendshipController Unit Tests', () => {
         receiverId: 'user-2',
         status: 'BLOCKED',
       };
-      (friendshipService.blockUser as jest.Mock).mockResolvedValue(
-        mockFriendship
-      );
+      (friendshipService.blockUser as jest.Mock).mockResolvedValue(mockFriendship);
 
       await blockUser(req as Request, res as Response);
 
@@ -136,15 +122,11 @@ describe('FriendshipController Unit Tests', () => {
   describe('getPendingRequests', () => {
     it('should return pending requests', async () => {
       const mockPending = [{ id: 'friendship-1', status: 'PENDING' }];
-      (friendshipService.getPendingRequests as jest.Mock).mockResolvedValue(
-        mockPending
-      );
+      (friendshipService.getPendingRequests as jest.Mock).mockResolvedValue(mockPending);
 
       await getPendingRequests(req as Request, res as Response);
 
-      expect(friendshipService.getPendingRequests).toHaveBeenCalledWith(
-        'user-1'
-      );
+      expect(friendshipService.getPendingRequests).toHaveBeenCalledWith('user-1');
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(mockPending);
     });
@@ -153,9 +135,7 @@ describe('FriendshipController Unit Tests', () => {
   describe('getSentRequests', () => {
     it('should return sent requests', async () => {
       const mockSent = [{ id: 'friendship-1', status: 'PENDING' }];
-      (friendshipService.getSentRequests as jest.Mock).mockResolvedValue(
-        mockSent
-      );
+      (friendshipService.getSentRequests as jest.Mock).mockResolvedValue(mockSent);
 
       await getSentRequests(req as Request, res as Response);
 
@@ -167,9 +147,7 @@ describe('FriendshipController Unit Tests', () => {
   describe('getAllFriends', () => {
     it('should return all friends', async () => {
       const mockFriends = [{ id: 'friendship-1', status: 'ACCEPTED' }];
-      (friendshipService.getAllFriends as jest.Mock).mockResolvedValue(
-        mockFriends
-      );
+      (friendshipService.getAllFriends as jest.Mock).mockResolvedValue(mockFriends);
 
       await getAllFriends(req as Request, res as Response);
 

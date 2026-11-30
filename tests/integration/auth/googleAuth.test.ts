@@ -49,8 +49,8 @@ describe('Google Auth Integration Tests', () => {
     // Cleanup
     const deleteUsers = prisma.user.deleteMany({
       where: {
-        email: { contains: 'google-test' }
-      }
+        email: { contains: 'google-test' },
+      },
     });
     await prisma.$transaction([deleteUsers]);
     await prisma.$disconnect();
@@ -77,30 +77,30 @@ describe('Google Auth Integration Tests', () => {
         name: 'Existing User',
         email: existingEmail,
         passwordHash: 'somehash',
-      }
+      },
     });
 
     // Mock payload for this specific test
     mockVerifyIdToken.mockResolvedValueOnce({
       getPayload: jest.fn().mockReturnValue({
-            email: existingEmail,
-            name: 'Existing User',
-            sub: 'new-google-id',
-        }),
+        email: existingEmail,
+        name: 'Existing User',
+        sub: 'new-google-id',
+      }),
     });
 
     const { user } = await loginWithGoogle(mockCode);
 
     expect(user.email).toBe(existingEmail);
-    
+
     const dbUser = await prisma.user.findUnique({ where: { email: existingEmail } });
     expect(dbUser?.googleId).toBe('new-google-id');
   });
 
   it('should throw UnauthorizedError if Google token is invalid', async () => {
-     mockVerifyIdToken.mockResolvedValueOnce({
-        getPayload: jest.fn().mockReturnValue(null), // simulate invalid token
-     });
+    mockVerifyIdToken.mockResolvedValueOnce({
+      getPayload: jest.fn().mockReturnValue(null), // simulate invalid token
+    });
 
     await expect(loginWithGoogle(mockCode)).rejects.toThrow(UnauthorizedError);
   });

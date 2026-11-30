@@ -76,15 +76,24 @@ enum Role {
 }
 
 model Post {
-  id          String     @id @default(uuid())
+  id          String      @id @default(uuid())
   name        String
   description String
-  type        PostType   @default(ADOPCION)
-  status      PostStatus @default(EN_BUSQUEDA)
-  publisher   User       @relation(fields: [publisherId], references: [id], onDelete: Cascade)
+  type        PostType    @default(ADOPCION)
+  status      PostStatus  @default(EN_BUSQUEDA)
+  zone        String?
+  color       String?
+  size        PostSize?
+  sex         PostSex?
+  age         String?
+  breed       String?
+  neutered    Neutered?
+  lostAt      DateTime?
+  marks       String?
+  publisher   User        @relation(fields: [publisherId], references: [id], onDelete: Cascade)
   publisherId String
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @default(now()) @updatedAt
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @default(now()) @updatedAt
 }
 
 enum PostType {
@@ -96,4 +105,22 @@ enum PostStatus {
   EN_BUSQUEDA
   RESERVADO
   ADOPTADO
+}
+
+enum PostSize {
+  CHICO
+  MEDIANO
+  GRANDE
+}
+
+enum PostSex {
+  HEMBRA
+  MACHO
+  NO_SE
+}
+
+enum Neutered {
+  SI
+  NO
+  NO_SE
 }
