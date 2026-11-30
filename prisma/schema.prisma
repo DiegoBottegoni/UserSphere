@@ -33,6 +33,29 @@ model User {
   messagesReceived    Message[]    @relation("receiver")
   posts               Post[]
   conversationClears  ConversationClear[]
+  refreshSessions     RefreshSession[]
+  loginLock           LoginLock?
+}
+
+model RefreshSession {
+  id         String    @id
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  lastUsedAt DateTime  @default(now())
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model LoginLock {
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       String    @id
+  failedCount  Int       @default(0)
+  lastFailedAt DateTime  @default(now())
+  lockedUntil  DateTime?
 }
 
 model Friendship {

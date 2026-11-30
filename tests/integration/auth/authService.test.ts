@@ -74,6 +74,26 @@ describe('AuthService Integration Tests', () => {
       await expect(missing).rejects.toThrow(new UnauthorizedError('Invalid email or password'));
       await expect(wrong).rejects.toThrow(new UnauthorizedError('Invalid email or password'));
     });
+
+    it('should reject the right password after five failures, until the lock passes', async () => {
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        await expect(loginUser(testEmail, 'wrong-password')).rejects.toThrow(
+          new UnauthorizedError('Invalid email or password')
+        );
+      }
+
+      await expect(loginUser(testEmail, testPassword)).rejects.toThrow(
+        new UnauthorizedError('Invalid email or password')
+      );
+
+      await prisma.loginLock.update({
+        where: { userId: createdUserId },
+        data: { lockedUntil: new Date(Date.now() - 1000) },
+      });
+
+      const { user } = await loginUser(testEmail, testPassword);
+      expect(user.id).toBe(createdUserId);
+    });
   });
 
   describe('refreshAccessToken', () => {
@@ -82,23 +102,39 @@ describe('AuthService Integration Tests', () => {
         data: {
           name: 'Refresh User',
           email: testEmail,
-          passwordHash: 'hash',
+          passwordHash: await import('bcryptjs').then(b => b.hash(testPassword, 10)),
         },
       });
       createdUserId = user.id;
     });
 
-    it('should issue a new access token with valid refresh token', async () => {
-      // Manually generate a valid refresh token for this user
-      const validRefreshToken = jwt.sign({ id: createdUserId }, process.env.JWT_REFRESH_SECRET!, {
-        expiresIn: '7d',
+    it('should rotate a stored refresh token and reject the previous one', async () => {
+      const { refreshToken } = await loginUser(testEmail, testPassword);
+
+      const tokens = await refreshAccessToken(refreshToken);
+
+      expect(tokens.accessToken).toBeDefined();
+      expect(tokens.refreshToken).not.toBe(refreshToken);
+      const decoded = jwt.decode(tokens.accessToken) as { id: string };
+      expect(decoded.id).toBe(createdUserId);
+
+      await expect(refreshAccessToken(refreshToken)).rejects.toThrow(
+        new UnauthorizedError('Invalid refresh token')
+      );
+    });
+
+    it('should reject a refresh token idle for more than an hour', async () => {
+      const { refreshToken } = await loginUser(testEmail, testPassword);
+      const decoded = jwt.decode(refreshToken) as { sid: string };
+
+      await prisma.refreshSession.update({
+        where: { id: decoded.sid },
+        data: { lastUsedAt: new Date(Date.now() - 61 * 60 * 1000) },
       });
 
-      const newAccessToken = await refreshAccessToken(validRefreshToken);
-
-      expect(newAccessToken).toBeDefined();
-      const decoded = jwt.decode(newAccessToken) as any;
-      expect(decoded.id).toBe(createdUserId);
+      await expect(refreshAccessToken(refreshToken)).rejects.toThrow(
+        new UnauthorizedError('Invalid refresh token')
+      );
     });
   });
 

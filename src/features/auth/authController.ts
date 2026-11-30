@@ -7,6 +7,7 @@ import {
   getGoogleAuthURL,
   loginWithGoogle,
 } from './authService';
+import { toAuthUserDTO } from '@/domain/auth/mapper/toAuthUserDTO';
 
 export const register = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -61,7 +62,7 @@ export const login = async (req: Request, res: Response, next: NextFunction) => 
 };
 
 export const me = async (req: Request, res: Response) => {
-  res.json({ user: req.user });
+  res.json({ user: toAuthUserDTO(req.user!) });
 };
 
 export const refresh = async (req: Request, res: Response, next: NextFunction) => {
@@ -69,13 +70,20 @@ export const refresh = async (req: Request, res: Response, next: NextFunction) =
     const refreshToken = req.cookies.refreshToken;
     if (!refreshToken) return res.status(401).json({ message: 'Missing refresh token' });
 
-    const newAccessToken = await refreshAccessToken(refreshToken);
+    const tokens = await refreshAccessToken(refreshToken);
 
-    res.cookie('accessToken', newAccessToken, {
+    res.cookie('accessToken', tokens.accessToken, {
       httpOnly: true,
       secure: false,
       sameSite: 'lax',
       maxAge: 1000 * 60 * 15,
+    });
+
+    res.cookie('refreshToken', tokens.refreshToken, {
+      httpOnly: true,
+      secure: false,
+      sameSite: 'lax',
+      maxAge: 1000 * 60 * 60 * 24 * 7,
     });
 
     return res.json({ ok: true });
@@ -86,7 +94,7 @@ export const refresh = async (req: Request, res: Response, next: NextFunction) =
 
 export const logout = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    await logoutUser(req.user!.id);
+    await logoutUser(req.user!.id, req.cookies.refreshToken);
 
     res.clearCookie('accessToken');
     res.clearCookie('refreshToken');

@@ -84,12 +84,16 @@ describe('AuthController Unit Tests', () => {
 
     it('should issue new access token', async () => {
       req.cookies = { refreshToken: 'valid-refresh' };
-      (authService.refreshAccessToken as jest.Mock).mockResolvedValue('new-access');
+      (authService.refreshAccessToken as jest.Mock).mockResolvedValue({
+        accessToken: 'new-access',
+        refreshToken: 'new-refresh',
+      });
 
       await refresh(req as Request, res as Response, next);
 
       expect(authService.refreshAccessToken).toHaveBeenCalledWith('valid-refresh');
       expect(res.cookie).toHaveBeenCalledWith('accessToken', 'new-access', expect.any(Object));
+      expect(res.cookie).toHaveBeenCalledWith('refreshToken', 'new-refresh', expect.any(Object));
       expect(res.json).toHaveBeenCalledWith({ ok: true });
     });
   });
@@ -98,7 +102,7 @@ describe('AuthController Unit Tests', () => {
     it('should logout and clear cookies', async () => {
       await logout(req as Request, res as Response, next);
 
-      expect(authService.logoutUser).toHaveBeenCalledWith('user-id');
+      expect(authService.logoutUser).toHaveBeenCalledWith('user-id', undefined);
       expect(res.clearCookie).toHaveBeenCalledWith('accessToken');
       expect(res.clearCookie).toHaveBeenCalledWith('refreshToken');
       expect(res.json).toHaveBeenCalledWith({ message: 'Logout successful' });

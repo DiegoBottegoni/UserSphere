@@ -2,6 +2,7 @@ import { UserRepositoryPrisma } from '@/infrastructure/users/UserRepositoryPrism
 import { FriendshipRepositoryPrisma } from '@/infrastructure/friendships/FriendshipRepositoryPrisma';
 import { UserResponseDTO, CreateUserDTO, UpdateUserDTO } from '@/domain/users/dto';
 import bcrypt from 'bcryptjs';
+import { revokeAllSessions } from '@/infrastructure/auth/refreshSession';
 
 const userRepository = new UserRepositoryPrisma();
 const friendshipRepository = new FriendshipRepositoryPrisma();
@@ -79,6 +80,8 @@ export const updateUser = async (id: string, data: UpdateUserDTO): Promise<UserR
     ...updateData,
     profileUpdatedAt: new Date(),
   });
+
+  if (password) await revokeAllSessions(id);
 
   return {
     id: user.id,

@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import { prisma } from '@/infrastructure/prisma/client';
 import { UserRepositoryPrisma } from '@/infrastructure/users/UserRepositoryPrisma';
 import { connectedUsers } from '@/infrastructure/socket/connectedUsers';
+import { sessionAllows } from '@/infrastructure/auth/refreshSession';
 
 const userRepository = new UserRepositoryPrisma();
 
@@ -39,7 +40,7 @@ const notifyContacts = async (io: Server, userId: string, event: string) => {
 };
 
 export const setupSocket = (io: Server) => {
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     const token = readCookie(socket.handshake.headers.cookie, 'accessToken');
     const secret = process.env.JWT_ACCESS_SECRET;
 
@@ -49,7 +50,12 @@ export const setupSocket = (io: Server) => {
     }
 
     try {
-      const decoded = jwt.verify(token, secret) as { id: string };
+      const decoded = jwt.verify(token, secret) as { id: string; sid?: string };
+      const allowed = await sessionAllows(decoded.sid);
+      if (!allowed) {
+        next(new Error('Unauthorized'));
+        return;
+      }
       socket.data.userId = decoded.id;
       next();
     } catch {

@@ -8,36 +8,44 @@ import { Prisma } from '@prisma/client';
 import { UnauthorizedError } from '@/infrastructure/errors/UnauthorizedError';
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
 import { toAuthUserDTO } from '@/domain/auth/mapper/toAuthUserDTO';
+import {
+  clearFailures,
+  isLocked,
+  passwordMatches,
+  registerFailure,
+} from '@/infrastructure/auth/loginLock';
+import {
+  createSession,
+  revokePresentedSession,
+  rotateSession,
+} from '@/infrastructure/auth/refreshSession';
 
 const userRepository = new UserRepositoryPrisma();
-const JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET!;
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET!;
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
 const GOOGLE_CALLBACK_URL = process.env.GOOGLE_CALLBACK_URL;
 
 const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_CALLBACK_URL);
 
-const ACCESS_EXPIRES = '15m';
-const REFRESH_EXPIRES = '7d';
 const INVALID_CREDENTIALS = 'Invalid email or password';
-
-export const generateTokens = (userId: string) => {
-  const accessToken = jwt.sign({ id: userId }, JWT_ACCESS_SECRET, { expiresIn: ACCESS_EXPIRES });
-  const refreshToken = jwt.sign({ id: userId }, JWT_REFRESH_SECRET, { expiresIn: REFRESH_EXPIRES });
-
-  return { accessToken, refreshToken };
-};
 
 export const loginUser = async (
   email: string,
   password: string
 ): Promise<{ user: AuthUserDTO; accessToken: string; refreshToken: string }> => {
   const user = await userRepository.findByEmail(email);
-  if (!user || !user.passwordHash) throw new UnauthorizedError(INVALID_CREDENTIALS);
+  const passwordOk = await passwordMatches(password, user?.passwordHash);
 
-  const isValid = await bcrypt.compare(password, user.passwordHash);
-  if (!isValid) throw new UnauthorizedError(INVALID_CREDENTIALS);
+  if (user?.passwordHash && (await isLocked(user.id))) {
+    throw new UnauthorizedError(INVALID_CREDENTIALS);
+  }
+
+  if (!user || !user.passwordHash || !passwordOk) {
+    if (user?.passwordHash) await registerFailure(user.id);
+    throw new UnauthorizedError(INVALID_CREDENTIALS);
+  }
+
+  await clearFailures(user.id);
 
   const updatedUser = await userRepository.update(user.id, {
     isOnline: true,
@@ -45,7 +53,7 @@ export const loginUser = async (
     lastSeenAt: new Date(),
   });
 
-  const { accessToken, refreshToken } = generateTokens(updatedUser.id);
+  const { accessToken, refreshToken } = await createSession(updatedUser.id);
 
   return {
     accessToken,
@@ -74,7 +82,7 @@ export const registerUser = async (
       lastSeenAt: new Date(),
     });
 
-    const { accessToken, refreshToken } = generateTokens(updated.id);
+    const { accessToken, refreshToken } = await createSession(updated.id);
 
     return {
       user: toAuthUserDTO(updated),
@@ -90,26 +98,35 @@ export const registerUser = async (
 };
 
 export const refreshAccessToken = async (token: string) => {
+  const secret = process.env.JWT_REFRESH_SECRET;
+  if (!secret) throw new UnauthorizedError('Invalid refresh token');
+
+  let userId: string | undefined;
   try {
-    const decoded = jwt.verify(token, JWT_REFRESH_SECRET) as { id: string };
-    const user = await userRepository.findById(decoded.id);
-    if (!user) throw new UnauthorizedError('User no longer exists');
-
-    const accessToken = jwt.sign({ id: decoded.id }, JWT_ACCESS_SECRET, {
-      expiresIn: ACCESS_EXPIRES,
-    });
-
-    return accessToken;
+    const decoded = jwt.verify(token, secret) as { id?: string };
+    userId = decoded.id;
   } catch {
+    throw new UnauthorizedError('Invalid refresh token');
+  }
+
+  if (!userId || !(await userRepository.findById(userId))) {
+    throw new UnauthorizedError('User no longer exists');
+  }
+
+  try {
+    return await rotateSession(token);
+  } catch (error) {
+    if (error instanceof UnauthorizedError) throw error;
     throw new UnauthorizedError('Invalid refresh token');
   }
 };
 
-export const logoutUser = async (userId: string) => {
+export const logoutUser = async (userId: string, refreshToken?: string) => {
   await userRepository.update(userId, {
     isOnline: false,
     lastSeenAt: new Date(),
   });
+  await revokePresentedSession(userId, refreshToken);
 };
 
 export const getGoogleAuthURL = () => {
@@ -160,7 +177,7 @@ export const loginWithGoogle = async (
       lastSeenAt: new Date(),
     });
 
-    const { accessToken, refreshToken } = generateTokens(updatedUser.id);
+    const { accessToken, refreshToken } = await createSession(updatedUser.id);
 
     return {
       accessToken,
