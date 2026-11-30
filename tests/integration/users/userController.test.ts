@@ -81,8 +81,8 @@ describe('UserController Integration Tests', () => {
       await removeUser(req as Request, res as Response, next);
 
       expect(userService.deleteUser).toHaveBeenCalledWith('test-user-id');
-      expect(res.clearCookie).toHaveBeenCalledWith('accessToken');
-      expect(res.clearCookie).toHaveBeenCalledWith('refreshToken');
+      expect(res.clearCookie).toHaveBeenCalledWith('accessToken', expect.any(Object));
+      expect(res.clearCookie).toHaveBeenCalledWith('refreshToken', expect.any(Object));
       expect(res.status).toHaveBeenCalledWith(204);
     });
 

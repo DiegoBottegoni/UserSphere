@@ -103,8 +103,8 @@ describe('AuthController Unit Tests', () => {
       await logout(req as Request, res as Response, next);
 
       expect(authService.logoutUser).toHaveBeenCalledWith('user-id', undefined);
-      expect(res.clearCookie).toHaveBeenCalledWith('accessToken');
-      expect(res.clearCookie).toHaveBeenCalledWith('refreshToken');
+      expect(res.clearCookie).toHaveBeenCalledWith('accessToken', expect.any(Object));
+      expect(res.clearCookie).toHaveBeenCalledWith('refreshToken', expect.any(Object));
       expect(res.json).toHaveBeenCalledWith({ message: 'Logout successful' });
     });
   });

@@ -10,6 +10,7 @@ import { UpdateUserDTO } from '@/domain/users/dto';
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
 import { io } from '@/server';
 import { connectedUsers } from '@/infrastructure/socket/connectedUsers';
+import { clearCookieOptions } from '@/infrastructure/auth/cookies';
 
 export const getUser = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -71,8 +72,8 @@ export const removeUser = async (req: Request, res: Response, next: NextFunction
     }
 
     await deleteUser(id);
-    res.clearCookie('accessToken');
-    res.clearCookie('refreshToken');
+    res.clearCookie('accessToken', clearCookieOptions());
+    res.clearCookie('refreshToken', clearCookieOptions());
     return res.status(204).send();
   } catch (err) {
     next(err);
