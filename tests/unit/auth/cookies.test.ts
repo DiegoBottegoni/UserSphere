@@ -17,7 +17,11 @@ describe('auth cookies', () => {
   it('sends a secure cross-site cookie when the API is on HTTPS', () => {
     process.env.COOKIE_SECURE = 'true';
 
-    expect(refreshCookie()).toMatchObject({ secure: true, sameSite: 'none' });
-    expect(clearCookieOptions()).toMatchObject({ secure: true, sameSite: 'none' });
+    expect(refreshCookie()).toMatchObject({ secure: true, sameSite: 'none', partitioned: true });
+    expect(clearCookieOptions()).toMatchObject({
+      secure: true,
+      sameSite: 'none',
+      partitioned: true,
+    });
   });
 });
