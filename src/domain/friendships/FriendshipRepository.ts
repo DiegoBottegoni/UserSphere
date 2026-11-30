@@ -9,7 +9,7 @@ export type FriendshipWithRelations = Friendship & {
 export interface FriendshipRepository {
   sendRequest(requesterId: string, receiverId: string): Promise<Friendship>;
   findById(friendshipId: string): Promise<Friendship | null>;
-  acceptRequest(friendshipId: string): Promise<Friendship>;
+  acceptRequest(friendshipId: string): Promise<FriendshipWithRelations>;
   rejectRequest(friendshipId: string): Promise<{ requesterId: string; receiverId: string }>;
   blockUser(friendshipId: string): Promise<Friendship>;
   getPendingRequests(userId: string): Promise<FriendshipWithRelations[]>;

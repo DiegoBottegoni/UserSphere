@@ -6,6 +6,7 @@ export interface MessageRepository {
   getConversation(userId: string, otherUserId: string): Promise<Message[]>;
   getLastMessages(userId: string): Promise<LastMessageDTO[]>;
   markAsRead(messageId: string): Promise<Message>;
+  markAsDelivered(messageId: string): Promise<Message>;
   findById(messageId: string): Promise<Message | null>;
   deleteMessage(messageId: string): Promise<void>;
 }

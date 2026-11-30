@@ -33,10 +33,30 @@ export class FriendshipRepositoryPrisma implements FriendshipRepository {
     return prisma.friendship.findUnique({ where: { id: friendshipId } });
   }
 
-  async acceptRequest(friendshipId: string): Promise<Friendship> {
+  async acceptRequest(friendshipId: string): Promise<FriendshipWithRelations> {
     return prisma.friendship.update({
       where: { id: friendshipId },
       data: { status: FriendshipStatus.ACCEPTED },
+      include: {
+        requester: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            isOnline: true,
+            lastSeenAt: true,
+          },
+        },
+        receiver: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            isOnline: true,
+            lastSeenAt: true,
+          },
+        },
+      },
     });
   }
 

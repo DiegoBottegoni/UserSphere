@@ -31,6 +31,7 @@ model User {
   friendshipsReceived Friendship[] @relation("receiver")
   messagesSent        Message[]    @relation("sender")
   messagesReceived    Message[]    @relation("receiver")
+  posts               Post[]
 }
 
 model Friendship {
@@ -72,4 +73,27 @@ enum MessageStatus {
 enum Role {
   USER
   ADMIN
+}
+
+model Post {
+  id          String     @id @default(uuid())
+  name        String
+  description String
+  type        PostType   @default(ADOPCION)
+  status      PostStatus @default(EN_BUSQUEDA)
+  publisher   User       @relation(fields: [publisherId], references: [id], onDelete: Cascade)
+  publisherId String
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @default(now()) @updatedAt
+}
+
+enum PostType {
+  ADOPCION
+  PERDIDO
+}
+
+enum PostStatus {
+  EN_BUSQUEDA
+  RESERVADO
+  ADOPTADO
 }

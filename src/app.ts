@@ -7,6 +7,7 @@ import authRoutes from '@/features/auth/authRoutes';
 import userRoutes from '@/features/users/userRoutes';
 import friendshipRoutes from '@/features/friendships/friendshipRoutes';
 import messageRoutes from '@/features/messages/messageRoutes';
+import postRoutes from '@/features/posts/postRoutes';
 
 import { errorHandler } from '@/infrastructure/middleware/errorHandler';
 
@@ -28,6 +29,7 @@ export const createApp = () => {
   app.use('/api/v1/users', userRoutes);
   app.use('/api/v1/friendships', friendshipRoutes);
   app.use('/api/v1/messages', messageRoutes);
+  app.use('/api/v1/posts', postRoutes);
 
   app.use(errorHandler);
 

@@ -111,6 +111,26 @@ export class MessageRepositoryPrisma implements MessageRepository {
     });
   }
 
+  async markAsDelivered(messageId: string): Promise<Message> {
+    const message = await prisma.message.update({
+      where: { id: messageId },
+      data: { status: PrismaMessageStatus.DELIVERED },
+      include: {
+        sender: {
+          select: { id: true, name: true, email: true, isOnline: true },
+        },
+        receiver: {
+          select: { id: true, name: true, email: true, isOnline: true },
+        },
+      },
+    });
+
+    return {
+      ...message,
+      status: message.status as MessageStatus,
+    };
+  }
+
   async markAsRead(messageId: string): Promise<Message> {
     const message = await prisma.message.update({
       where: { id: messageId },

@@ -118,6 +118,14 @@
                             <a href="#friendships-block">Block</a>
                         </div>
                     </li>
+                    <li><a href="#posts">Posts</a>
+                        <div class="sub-list">
+                            <a href="#posts-create">Publish a post</a>
+                            <a href="#posts-list">Open posts</a>
+                            <a href="#posts-mine">My posts</a>
+                            <a href="#posts-status">Change status</a>
+                        </div>
+                    </li>
                     <li><a href="#messages">Messages</a>
                         <div class="sub-list">
                             <a href="#messages-send">Send Message</a>
@@ -355,6 +363,63 @@
                     </div>
                     <div class="endpoint-body">
                         <div class="description">Sets the friendship to blocked. Either of the two people in it can do it.</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Posts -->
+            <section id="posts">
+                <h2>Posts</h2>
+
+                <div class="endpoint" id="posts-create">
+                    <div class="endpoint-header">
+                        <span class="method post">POST</span>
+                        <span class="path">/api/v1/posts</span>
+                        <span class="auth-badge">Protected</span>
+                    </div>
+                    <div class="endpoint-body">
+                        <div class="description">Publishes a post. <code>type</code> is <code>ADOPCION</code> or <code>PERDIDO</code>. If omitted, it is <code>ADOPCION</code>. The animal is part of the name and the description. It starts as <code>EN_BUSQUEDA</code>. The signed-in user is the publisher.</div>
+                        <pre><code>{
+  "name": "Luna",
+  "description": "Gata que busca casa",
+  "type": "ADOPCION"
+}</code></pre>
+                    </div>
+                </div>
+
+                <div class="endpoint" id="posts-list">
+                    <div class="endpoint-header">
+                        <span class="method get">GET</span>
+                        <span class="path">/api/v1/posts</span>
+                        <span class="auth-badge">Protected</span>
+                    </div>
+                    <div class="endpoint-body">
+                        <div class="description">Lists posts whose status is <code>EN_BUSQUEDA</code>, of any type, with the publisher's id and name.</div>
+                    </div>
+                </div>
+
+                <div class="endpoint" id="posts-mine">
+                    <div class="endpoint-header">
+                        <span class="method get">GET</span>
+                        <span class="path">/api/v1/posts/mine</span>
+                        <span class="auth-badge">Protected</span>
+                    </div>
+                    <div class="endpoint-body">
+                        <div class="description">Lists every post published by the signed-in user, including reserved and adopted ones.</div>
+                    </div>
+                </div>
+
+                <div class="endpoint" id="posts-status">
+                    <div class="endpoint-header">
+                        <span class="method patch">PATCH</span>
+                        <span class="path">/api/v1/posts/:id</span>
+                        <span class="auth-badge">Protected</span>
+                    </div>
+                    <div class="endpoint-body">
+                        <div class="description">Changes the status to <code>EN_BUSQUEDA</code>, <code>RESERVADO</code> or <code>ADOPTADO</code>. Only the publisher can do it. A post that is no longer seeking disappears from the public list. Messages stay on <code>/api/v1/messages</code>.</div>
+                        <pre><code>{
+  "status": "RESERVADO"
+}</code></pre>
                     </div>
                 </div>
             </section>

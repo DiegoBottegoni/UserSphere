@@ -16,15 +16,14 @@ export const sendMessage = async (req: Request, res: Response) => {
       return res.status(400).json({ message: 'Missing required fields' });
     }
 
-    const message = await messageService.sendMessage(senderId, receiverId, content);
+    let message = await messageService.sendMessage(senderId, receiverId, content);
 
-    // 🔔 Emitir al receptor si está online
     const receiverSocketId = connectedUsers.get(receiverId);
     if (receiverSocketId) {
+      message = await messageService.markAsDelivered(message.id);
       io.to(receiverSocketId).emit('message:new', message);
     }
 
-    // 🔔 Emitir confirmación al remitente (aunque sea vía API)
     const senderSocketId = connectedUsers.get(senderId);
     if (senderSocketId) {
       io.to(senderSocketId).emit('message:sent', message);

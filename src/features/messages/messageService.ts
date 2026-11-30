@@ -9,6 +9,10 @@ export const sendMessage = async (senderId: string, receiverId: string, content:
   return await messageRepo.sendMessage(senderId, receiverId, content);
 };
 
+export const markAsDelivered = async (messageId: string) => {
+  return await messageRepo.markAsDelivered(messageId);
+};
+
 export const getConversation = async (userId: string, otherUserId: string) => {
   return await messageRepo.getConversation(userId, otherUserId);
 };
