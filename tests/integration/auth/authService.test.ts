@@ -6,6 +6,7 @@ import {
 } from '@/features/auth/authService';
 import { prisma } from '@/infrastructure/prisma/client';
 import { UnauthorizedError } from '@/infrastructure/errors/UnauthorizedError';
+import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
 import jwt from 'jsonwebtoken';
 
 describe('AuthService Integration Tests', () => {
@@ -40,9 +41,9 @@ describe('AuthService Integration Tests', () => {
       await registerUser('User 1', email, testPassword);
       
       // Try duplicate
-      await expect(
-        registerUser('User 2', email, testPassword)
-      ).rejects.toThrow(); 
+      await expect(registerUser('User 2', email, testPassword)).rejects.toThrow(
+        new BadRequestError('Could not create the account')
+      ); 
     });
   });
 
@@ -69,16 +70,12 @@ describe('AuthService Integration Tests', () => {
       expect(refreshToken).toBeDefined();
     });
 
-    it('should throw UnauthorizedError for non-existent user', async () => {
-      await expect(
-        loginUser('nonexistent@example.com', 'password')
-      ).rejects.toThrow(UnauthorizedError);
-    });
+    it('should throw the same error when the user does not exist or the password is wrong', async () => {
+      const missing = loginUser('nonexistent@example.com', 'password');
+      const wrong = loginUser(testEmail, 'wrong-password');
 
-    it('should throw UnauthorizedError for incorrect password', async () => {
-      await expect(
-        loginUser(testEmail, 'wrong-password')
-      ).rejects.toThrow(UnauthorizedError);
+      await expect(missing).rejects.toThrow(new UnauthorizedError('Invalid email or password'));
+      await expect(wrong).rejects.toThrow(new UnauthorizedError('Invalid email or password'));
     });
   });
 

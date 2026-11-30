@@ -29,6 +29,10 @@ export class FriendshipRepositoryPrisma implements FriendshipRepository {
     });
   }
 
+  async findById(friendshipId: string): Promise<Friendship | null> {
+    return prisma.friendship.findUnique({ where: { id: friendshipId } });
+  }
+
   async acceptRequest(friendshipId: string): Promise<Friendship> {
     return prisma.friendship.update({
       where: { id: friendshipId },

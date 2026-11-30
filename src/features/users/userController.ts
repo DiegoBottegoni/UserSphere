@@ -2,12 +2,11 @@ import type { Request, Response, NextFunction } from 'express';
 import {
   getUserById,
   getAllUsers,
-  createUser,
   updateUser,
   deleteUser,
   searchUsers as searchUsersService,
 } from '@/features/users/userService';
-import { CreateUserDTO, UpdateUserDTO } from '@/domain/users/dto';
+import { UpdateUserDTO } from '@/domain/users/dto';
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
 import { io } from '@/server';
 import { connectedUsers } from '@/infrastructure/socket/connectedUsers';
@@ -29,17 +28,6 @@ export const getUsers = async (_req: Request, res: Response, next: NextFunction)
   try {
     const users = await getAllUsers();
     res.json(users);
-  } catch (err) {
-    next(err);
-    return;
-  }
-};
-
-export const createNewUser = async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const data: CreateUserDTO = req.body;
-    const user = await createUser(data);
-    res.status(201).json(user);
   } catch (err) {
     next(err);
     return;

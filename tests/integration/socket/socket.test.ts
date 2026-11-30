@@ -1,14 +1,30 @@
 import { io as Client, Socket } from 'socket.io-client';
+import jwt from 'jsonwebtoken';
 import { server } from '@/server';
 import { createUser } from '@/features/users/userService';
+
+const sessionCookie = (userId: string) => {
+  const token = jwt.sign({ id: userId }, process.env.JWT_ACCESS_SECRET!, { expiresIn: '15m' });
+  return `accessToken=${token}`;
+};
 
 describe('Socket Integration Tests', () => {
   let aliceId: string;
   let bobId: string;
   let aliceSocket: Socket;
   let bobSocket: Socket;
-  const PORT = process.env.PORT || 3000;
-  const SERVER_URL = `http://localhost:${PORT}`;
+  let serverUrl = '';
+
+  beforeAll(async () => {
+    await new Promise<void>((resolve) => {
+      server.listen(0, () => resolve());
+    });
+    const address = server.address();
+    if (!address || typeof address === 'string') {
+      throw new Error('Test server did not bind a port');
+    }
+    serverUrl = `http://127.0.0.1:${address.port}`;
+  });
 
   afterAll(async () => {
     // Cleanup sockets
@@ -35,11 +51,15 @@ describe('Socket Integration Tests', () => {
     });
     bobId = bob.id;
 
-    // 2. Connect Sockets
-    aliceSocket = Client(SERVER_URL);
-    bobSocket = Client(SERVER_URL);
+    aliceSocket = Client(serverUrl, {
+      extraHeaders: { Cookie: sessionCookie(aliceId) },
+      reconnection: false,
+    });
+    bobSocket = Client(serverUrl, {
+      extraHeaders: { Cookie: sessionCookie(bobId) },
+      reconnection: false,
+    });
 
-    // Wait for connection
     await new Promise<void>((resolve) => {
       let connectedCount = 0;
       const onConnect = () => {
@@ -50,17 +70,9 @@ describe('Socket Integration Tests', () => {
       bobSocket.on('connect', onConnect);
     });
 
-    // 3. Register Users
-    aliceSocket.emit('register', aliceId);
-    bobSocket.emit('register', bobId);
-    
-    // Give a moment for registration mapping
-    await new Promise((r) => setTimeout(r, 200));
-
-    // 4. Send Message Alice -> Bob
     const messageContent = 'Hello Bob from test!';
     const messageData = {
-      senderId: aliceId,
+      senderId: bobId,
       receiverId: bobId,
       content: messageContent,
     };
@@ -92,4 +104,17 @@ describe('Socket Integration Tests', () => {
     const readMsg = await readPromise;
     expect(readMsg.id).toBe(receivedMsg.id);
   }, 10000);
+
+  test('rejects a socket without a session cookie', async () => {
+    const anonymous = Client(serverUrl, { reconnection: false });
+
+    await expect(
+      new Promise((_resolve, reject) => {
+        anonymous.on('connect', () => reject(new Error('connected without a cookie')));
+        anonymous.on('connect_error', () => _resolve(undefined));
+      })
+    ).resolves.toBeUndefined();
+
+    anonymous.close();
+  });
 });

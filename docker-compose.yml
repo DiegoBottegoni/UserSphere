@@ -1,9 +1,7 @@
-version: '3.9'
-
 services:
   postgres:
     image: postgres:14
-    container_name: chat-mvp-db
+    container_name: usersphere-db
     restart: always
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -12,7 +10,8 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - usersphere_pg:/var/lib/postgresql/data
 
 volumes:
-  postgres_data:
+  usersphere_pg:
+    name: usersphere_pg

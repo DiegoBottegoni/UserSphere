@@ -9,6 +9,7 @@ import {
 } from '@/features/friendships/friendshipService';
 import { prisma } from '@/infrastructure/prisma/client';
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
+import { ForbiddenError } from '@/infrastructure/errors/ForbiddenError';
 
 describe('FriendshipService Integration Tests', () => {
   let aliceId: string;
@@ -55,7 +56,7 @@ describe('FriendshipService Integration Tests', () => {
     it('should accept a pending friendship request', async () => {
       const friendship = await sendRequest(aliceId, bobId);
 
-      const accepted = await acceptRequest(friendship.id);
+      const accepted = await acceptRequest(friendship.id, bobId);
 
       expect(accepted.status).toBe('ACCEPTED');
     });
@@ -65,7 +66,7 @@ describe('FriendshipService Integration Tests', () => {
     it('should reject and delete a friendship request', async () => {
       const friendship = await sendRequest(aliceId, bobId);
 
-      const result = await rejectFriendRequest(friendship.id);
+      const result = await rejectFriendRequest(friendship.id, bobId);
 
       expect(result.requesterId).toBe(aliceId);
       expect(result.receiverId).toBe(bobId);
@@ -82,7 +83,7 @@ describe('FriendshipService Integration Tests', () => {
     it('should block a user', async () => {
       const friendship = await sendRequest(aliceId, bobId);
 
-      const blocked = await blockUser(friendship.id);
+      const blocked = await blockUser(friendship.id, aliceId);
 
       expect(blocked.status).toBe('BLOCKED');
     });
@@ -117,13 +118,28 @@ describe('FriendshipService Integration Tests', () => {
   describe('getAllFriends', () => {
     it('should return accepted friendships', async () => {
       const friendship = await sendRequest(aliceId, bobId);
-      await acceptRequest(friendship.id);
+      await acceptRequest(friendship.id, bobId);
 
       const friends = await getAllFriends(aliceId);
 
       expect(friends.length).toBeGreaterThanOrEqual(1);
       expect(friends[0]).toBeDefined();
       expect(friends[0]!.status).toBe('ACCEPTED');
+    });
+
+    it('should reject a third person changing the friendship', async () => {
+      const friendship = await sendRequest(aliceId, bobId);
+      const charlie = await prisma.user.create({
+        data: {
+          name: 'Charlie',
+          email: `charlie-friend-${Date.now()}@test.com`,
+          passwordHash: 'hash',
+        },
+      });
+
+      await expect(acceptRequest(friendship.id, charlie.id)).rejects.toThrow(ForbiddenError);
+      await expect(rejectFriendRequest(friendship.id, aliceId)).rejects.toThrow(ForbiddenError);
+      await expect(blockUser(friendship.id, charlie.id)).rejects.toThrow(ForbiddenError);
     });
 
     it('should return empty array if no friends', async () => {

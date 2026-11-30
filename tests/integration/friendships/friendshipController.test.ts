@@ -86,7 +86,8 @@ describe('FriendshipController Unit Tests', () => {
       await acceptRequest(req as Request, res as Response);
 
       expect(friendshipService.acceptRequest).toHaveBeenCalledWith(
-        'friendship-1'
+        'friendship-1',
+        'user-1'
       );
       expect(res.status).toHaveBeenCalledWith(200);
     });

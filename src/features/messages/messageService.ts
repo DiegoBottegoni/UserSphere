@@ -1,5 +1,6 @@
 import { MessageRepositoryPrisma } from '@/infrastructure/messages/MessageRepositoryPrisma';
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
+import { ForbiddenError } from '@/infrastructure/errors/ForbiddenError';
 import { UnauthorizedError } from '@/infrastructure/errors/UnauthorizedError';
 
 const messageRepo = new MessageRepositoryPrisma();
@@ -34,6 +35,17 @@ export const markAsRead = async (messageId: string, userId: string) => {
   return await messageRepo.markAsRead(messageId);
 };
 
-export const deleteMessage = async (messageId: string) => {
+export const deleteMessage = async (messageId: string, actorId: string) => {
+  const message = await messageRepo.findById(messageId);
+
+  if (!message) {
+    throw new BadRequestError('Message not found');
+  }
+
+  if (message.senderId !== actorId) {
+    throw new ForbiddenError('Only the sender can delete this message');
+  }
+
   await messageRepo.deleteMessage(messageId);
+  return message;
 };

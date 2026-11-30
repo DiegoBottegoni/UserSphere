@@ -1,7 +1,14 @@
 import { FriendshipRepositoryPrisma } from '@/infrastructure/friendships/FriendshipRepositoryPrisma';
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
+import { ForbiddenError } from '@/infrastructure/errors/ForbiddenError';
 
 const friendshipRepository = new FriendshipRepositoryPrisma();
+
+const loadFriendship = async (friendshipId: string) => {
+  const friendship = await friendshipRepository.findById(friendshipId);
+  if (!friendship) throw new BadRequestError('Friendship not found');
+  return friendship;
+};
 
 export const sendRequest = async (requesterId: string, receiverId: string) => {
   if (requesterId === receiverId) {
@@ -10,15 +17,27 @@ export const sendRequest = async (requesterId: string, receiverId: string) => {
   return friendshipRepository.sendRequest(requesterId, receiverId);
 };
 
-export const acceptRequest = async (friendshipId: string) => {
+export const acceptRequest = async (friendshipId: string, actorId: string) => {
+  const friendship = await loadFriendship(friendshipId);
+  if (friendship.receiverId !== actorId) {
+    throw new ForbiddenError('Only the invited user can accept this request');
+  }
   return friendshipRepository.acceptRequest(friendshipId);
 };
 
-export const rejectFriendRequest = async (friendshipId: string) => {
+export const rejectFriendRequest = async (friendshipId: string, actorId: string) => {
+  const friendship = await loadFriendship(friendshipId);
+  if (friendship.receiverId !== actorId) {
+    throw new ForbiddenError('Only the invited user can reject this request');
+  }
   return friendshipRepository.rejectRequest(friendshipId);
 };
 
-export const blockUser = async (friendshipId: string) => {
+export const blockUser = async (friendshipId: string, actorId: string) => {
+  const friendship = await loadFriendship(friendshipId);
+  if (friendship.requesterId !== actorId && friendship.receiverId !== actorId) {
+    throw new ForbiddenError('Only the people in this friendship can block');
+  }
   return friendshipRepository.blockUser(friendshipId);
 };
 

@@ -4,7 +4,9 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { OAuth2Client } from 'google-auth-library';
 import { AuthUserDTO } from '@/domain/auth/dto';
+import { Prisma } from '@prisma/client';
 import { UnauthorizedError } from '@/infrastructure/errors/UnauthorizedError';
+import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
 import { toAuthUserDTO } from '@/domain/auth/mapper/toAuthUserDTO';
 
 const userRepository = new UserRepositoryPrisma();
@@ -18,6 +20,7 @@ const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GO
 
 const ACCESS_EXPIRES = '15m';
 const REFRESH_EXPIRES = '7d';
+const INVALID_CREDENTIALS = 'Invalid email or password';
 
 export const generateTokens = (userId: string) => {
   const accessToken = jwt.sign({ id: userId }, JWT_ACCESS_SECRET, { expiresIn: ACCESS_EXPIRES });
@@ -31,12 +34,10 @@ export const loginUser = async (
   password: string
 ): Promise<{ user: AuthUserDTO; accessToken: string; refreshToken: string }> => {
   const user = await userRepository.findByEmail(email);
-  if (!user) throw new UnauthorizedError('User not found');
-
-  if (!user.passwordHash) throw new UnauthorizedError('Invalid password');
+  if (!user || !user.passwordHash) throw new UnauthorizedError(INVALID_CREDENTIALS);
 
   const isValid = await bcrypt.compare(password, user.passwordHash);
-  if (!isValid) throw new UnauthorizedError('Invalid password');
+  if (!isValid) throw new UnauthorizedError(INVALID_CREDENTIALS);
 
   const updatedUser = await userRepository.update(user.id, {
     isOnline: true,
@@ -60,25 +61,32 @@ export const registerUser = async (
 ): Promise<{ user: AuthUserDTO; accessToken: string; refreshToken: string }> => {
   const hashed = await bcrypt.hash(password, 10);
 
-  const user = await userRepository.create({
-    name,
-    email,
-    passwordHash: hashed,
-  });
+  try {
+    const user = await userRepository.create({
+      name,
+      email,
+      passwordHash: hashed,
+    });
 
-  const updated = await userRepository.update(user.id, {
-    isOnline: true,
-    lastLoginAt: new Date(),
-    lastSeenAt: new Date(),
-  });
+    const updated = await userRepository.update(user.id, {
+      isOnline: true,
+      lastLoginAt: new Date(),
+      lastSeenAt: new Date(),
+    });
 
-  const { accessToken, refreshToken } = generateTokens(updated.id);
+    const { accessToken, refreshToken } = generateTokens(updated.id);
 
-  return {
-    user: toAuthUserDTO(updated),
-    accessToken,
-    refreshToken,
-  };
+    return {
+      user: toAuthUserDTO(updated),
+      accessToken,
+      refreshToken,
+    };
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      throw new BadRequestError('Could not create the account');
+    }
+    throw error;
+  }
 };
 
 export const refreshAccessToken = async (token: string) => {

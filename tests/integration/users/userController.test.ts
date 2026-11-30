@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { getUser, updateExistingUser, removeUser } from '@/features/users/userController';
+import * as userService from '@/features/users/userService';
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
 
 // Mock dependencies
@@ -71,6 +72,24 @@ describe('UserController Integration Tests', () => {
       expect(next).toHaveBeenCalledWith(expect.any(BadRequestError));
       const error = (next as jest.Mock).mock.calls[0][0];
       expect(error.message).toBe('Missing user id');
+    });
+
+    it('should delete the signed-in user', async () => {
+      req.params = { id: 'test-user-id' };
+
+      await removeUser(req as Request, res as Response, next);
+
+      expect(userService.deleteUser).toHaveBeenCalledWith('test-user-id');
+      expect(res.status).toHaveBeenCalledWith(204);
+    });
+
+    it('should reject deleting a different user', async () => {
+      req.params = { id: 'someone-else' };
+
+      await removeUser(req as Request, res as Response, next);
+
+      expect(userService.deleteUser).not.toHaveBeenCalled();
+      expect(res.status).toHaveBeenCalledWith(403);
     });
   });
 });

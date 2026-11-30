@@ -2,6 +2,22 @@ import { Request, Response } from 'express';
 import * as friendshipService from '@/features/friendships/friendshipService';
 import { io } from '@/server';
 import { connectedUsers } from '@/infrastructure/socket/connectedUsers';
+import { AppError } from '@/infrastructure/errors/AppError';
+
+const sendError = (res: Response, error: unknown) => {
+  if (error instanceof AppError) {
+    return res.status(error.statusCode).json({ message: error.message });
+  }
+  return res.status(400).json({ message: (error as Error).message });
+};
+
+const actorId = (req: Request, res: Response) => {
+  if (!req.user) {
+    res.status(401).json({ message: 'Unauthorized' });
+    return null;
+  }
+  return req.user.id;
+};
 
 export const sendRequest = async (req: Request, res: Response) => {
   try {
@@ -26,10 +42,12 @@ export const sendRequest = async (req: Request, res: Response) => {
 
 export const acceptRequest = async (req: Request, res: Response) => {
   try {
+    const userId = actorId(req, res);
+    if (!userId) return;
     const { friendshipId } = req.params;
     if (!friendshipId) return res.status(400).json({ message: 'Missing friendshipId parameter' });
 
-    const friendship = await friendshipService.acceptRequest(friendshipId);
+    const friendship = await friendshipService.acceptRequest(friendshipId, userId);
 
     const { requesterId, receiverId } = friendship;
 
@@ -41,16 +59,18 @@ export const acceptRequest = async (req: Request, res: Response) => {
 
     return res.status(200).json(friendship);
   } catch (error) {
-    return res.status(400).json({ message: (error as Error).message });
+    return sendError(res, error);
   }
 };
 
 export const rejectFriendRequest = async (req: Request, res: Response) => {
   try {
+    const userId = actorId(req, res);
+    if (!userId) return;
     const { friendshipId } = req.params;
     if (!friendshipId) return res.status(400).json({ message: 'Missing friendshipId parameter' });
 
-    const result = await friendshipService.rejectFriendRequest(friendshipId);
+    const result = await friendshipService.rejectFriendRequest(friendshipId, userId);
 
     const { requesterId, receiverId } = result;
 
@@ -62,18 +82,18 @@ export const rejectFriendRequest = async (req: Request, res: Response) => {
 
     return res.status(200).json({ message: 'Friendship and messages deleted successfully' });
   } catch (error) {
-    return res
-      .status(500)
-      .json({ message: 'Internal server error', error: (error as Error).message });
+    return sendError(res, error);
   }
 };
 
 export const blockUser = async (req: Request, res: Response) => {
   try {
+    const userId = actorId(req, res);
+    if (!userId) return;
     const { friendshipId } = req.params;
     if (!friendshipId) return res.status(400).json({ message: 'Missing friendshipId parameter' });
 
-    const friendship = await friendshipService.blockUser(friendshipId);
+    const friendship = await friendshipService.blockUser(friendshipId, userId);
 
     const { requesterId, receiverId } = friendship;
 
@@ -85,7 +105,7 @@ export const blockUser = async (req: Request, res: Response) => {
 
     return res.status(200).json(friendship);
   } catch (error) {
-    return res.status(400).json({ message: (error as Error).message });
+    return sendError(res, error);
   }
 };
 

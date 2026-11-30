@@ -79,7 +79,7 @@
     <header>
         <h1>UserSphere v1 API</h1>
         <div class="meta">Documentation generated on 2025-12-13 • v1.0.0</div>
-        <p style="margin-top: 10px;">Authentication: <strong>HttpOnly Cookies</strong> (accessToken, refreshToken). Most endpoints require a valid session.</p>
+        <p style="margin-top: 10px;">Base path: <strong>/api/v1</strong>. Authentication: <strong>HttpOnly Cookies</strong> (accessToken, refreshToken). Most endpoints require a valid session.</p>
         <p style="margin-top: 10px;">Real-time Web events: <strong>Socket.io</strong> (socketId, userId). Events are emitted to the client when a user's session is updated.</p>
     </header>
     
@@ -100,11 +100,11 @@
                     </li>
                     <li><a href="#users">Users</a>
                         <div class="sub-list">
+                            <a href="#users-search">Search Users</a>
                             <a href="#users-list">List Users (Admin)</a>
                             <a href="#users-get">Get User</a>
-                            <a href="#users-create">Create User</a>
                             <a href="#users-update">Update User</a>
-                            <a href="#users-delete">Delete User (Admin)</a>
+                            <a href="#users-delete">Delete own account</a>
                         </div>
                     </li>
                     <li><a href="#friendships">Friendships</a>
@@ -139,7 +139,7 @@
                 <div class="endpoint" id="register">
                     <div class="endpoint-header">
                         <span class="method post">POST</span>
-                        <span class="path">/auth/register</span>
+                        <span class="path">/api/v1/auth/register</span>
                         <span class="auth-badge">Public</span>
                     </div>
                     <div class="endpoint-body">
@@ -155,11 +155,11 @@
                 <div class="endpoint" id="login">
                     <div class="endpoint-header">
                         <span class="method post">POST</span>
-                        <span class="path">/auth/login</span>
+                        <span class="path">/api/v1/auth/login</span>
                         <span class="auth-badge">Public</span>
                     </div>
                     <div class="endpoint-body">
-                        <div class="description">Login with email and password. Sets <code>accessToken</code> and <code>refreshToken</code> cookies.</div>
+                        <div class="description">Login with email and password. Sets <code>accessToken</code> and <code>refreshToken</code> cookies. An unknown email and a wrong password return the same error.</div>
                         <pre><code>{
   "email": "john@example.com",
   "password": "securePassword123"
@@ -170,7 +170,7 @@
                 <div class="endpoint" id="google">
                     <div class="endpoint-header">
                         <span class="method get">GET</span>
-                        <span class="path">/auth/google</span>
+                        <span class="path">/api/v1/auth/google</span>
                         <span class="auth-badge">Public</span>
                     </div>
                     <div class="endpoint-body">
@@ -181,7 +181,7 @@
                 <div class="endpoint" id="refresh">
                     <div class="endpoint-header">
                         <span class="method post">POST</span>
-                        <span class="path">/auth/refresh</span>
+                        <span class="path">/api/v1/auth/refresh</span>
                         <span class="auth-badge">Cookie: refreshToken</span>
                     </div>
                     <div class="endpoint-body">
@@ -192,7 +192,7 @@
                 <div class="endpoint" id="me">
                     <div class="endpoint-header">
                         <span class="method get">GET</span>
-                        <span class="path">/auth/me</span>
+                        <span class="path">/api/v1/auth/me</span>
                         <span class="auth-badge">Protected</span>
                     </div>
                     <div class="endpoint-body">
@@ -203,7 +203,7 @@
                 <div class="endpoint" id="logout">
                     <div class="endpoint-header">
                         <span class="method post">POST</span>
-                        <span class="path">/auth/logout</span>
+                        <span class="path">/api/v1/auth/logout</span>
                         <span class="auth-badge">Protected</span>
                     </div>
                     <div class="endpoint-body">
@@ -216,10 +216,21 @@
             <section id="users">
                 <h2>Users</h2>
 
+                <div class="endpoint" id="users-search">
+                    <div class="endpoint-header">
+                        <span class="method get">GET</span>
+                        <span class="path">/api/v1/users/search?q=</span>
+                        <span class="auth-badge">Protected</span>
+                    </div>
+                    <div class="endpoint-body">
+                        <div class="description">Search users by name or email. The query must be at least 2 characters.</div>
+                    </div>
+                </div>
+
                 <div class="endpoint" id="users-list">
                     <div class="endpoint-header">
                         <span class="method get">GET</span>
-                        <span class="path">/users/</span>
+                        <span class="path">/api/v1/users/</span>
                         <span class="auth-badge">Protected</span>
                         <span class="role-badge">ADMIN</span>
                     </div>
@@ -231,7 +242,7 @@
                 <div class="endpoint" id="users-get">
                     <div class="endpoint-header">
                         <span class="method get">GET</span>
-                        <span class="path">/users/:id</span>
+                        <span class="path">/api/v1/users/:id</span>
                         <span class="auth-badge">Protected</span>
                     </div>
                     <div class="endpoint-body">
@@ -239,25 +250,14 @@
                     </div>
                 </div>
 
-                <div class="endpoint" id="users-create">
-                    <div class="endpoint-header">
-                        <span class="method post">POST</span>
-                        <span class="path">/users/</span>
-                        <span class="auth-badge">Protected</span>
-                    </div>
-                    <div class="endpoint-body">
-                        <div class="description">Create a new user manually (Admin/Internal use). Normal users should use <code>/auth/register</code>.</div>
-                    </div>
-                </div>
-
                 <div class="endpoint" id="users-update">
                     <div class="endpoint-header">
                         <span class="method put">PUT</span>
-                        <span class="path">/users/:id</span>
+                        <span class="path">/api/v1/users/:id</span>
                         <span class="auth-badge">Protected</span>
                     </div>
                     <div class="endpoint-body">
-                        <div class="description">Update user profile details.</div>
+                        <div class="description">Update the signed-in user's own profile. The id in the path has to be their own.</div>
                         <pre><code>{
   "name": "John Updated",
   "isOnline": true
@@ -268,12 +268,11 @@
                 <div class="endpoint" id="users-delete">
                     <div class="endpoint-header">
                         <span class="method delete">DELETE</span>
-                        <span class="path">/users/:id</span>
+                        <span class="path">/api/v1/users/:id</span>
                         <span class="auth-badge">Protected</span>
-                        <span class="role-badge">ADMIN</span>
                     </div>
                     <div class="endpoint-body">
-                        <div class="description">Permanently delete a user account. Restricted to Administrators.</div>
+                        <div class="description">Deletes the signed-in user's own account. The id in the path has to be their own.</div>
                     </div>
                 </div>
             </section>
@@ -285,7 +284,7 @@
                 <div class="endpoint" id="friendships-send">
                     <div class="endpoint-header">
                         <span class="method post">POST</span>
-                        <span class="path">/friendships/:receiverId</span>
+                        <span class="path">/api/v1/friendships/:receiverId</span>
                         <span class="auth-badge">Protected</span>
                     </div>
                     <div class="endpoint-body">
@@ -296,7 +295,7 @@
                 <div class="endpoint" id="friendships-pending">
                     <div class="endpoint-header">
                         <span class="method get">GET</span>
-                        <span class="path">/friendships/pending</span>
+                        <span class="path">/api/v1/friendships/pending</span>
                         <span class="auth-badge">Protected</span>
                     </div>
                     <div class="endpoint-body">
@@ -307,7 +306,7 @@
                 <div class="endpoint" id="friendships-sent">
                     <div class="endpoint-header">
                         <span class="method get">GET</span>
-                        <span class="path">/friendships/pending/sent</span>
+                        <span class="path">/api/v1/friendships/pending/sent</span>
                         <span class="auth-badge">Protected</span>
                     </div>
                     <div class="endpoint-body">
@@ -318,7 +317,7 @@
                 <div class="endpoint" id="friendships-list">
                     <div class="endpoint-header">
                         <span class="method get">GET</span>
-                        <span class="path">/friendships/</span>
+                        <span class="path">/api/v1/friendships/</span>
                         <span class="auth-badge">Protected</span>
                     </div>
                     <div class="endpoint-body">
@@ -329,33 +328,33 @@
                 <div class="endpoint" id="friendships-accept">
                     <div class="endpoint-header">
                         <span class="method put">PUT</span>
-                        <span class="path">/friendships/:friendshipId/accept</span>
+                        <span class="path">/api/v1/friendships/:friendshipId/accept</span>
                         <span class="auth-badge">Protected</span>
                     </div>
                     <div class="endpoint-body">
-                        <div class="description">Accept a received friendship request.</div>
+                        <div class="description">Accepts a pending request. Only the invited user can do it.</div>
                     </div>
                 </div>
 
                 <div class="endpoint" id="friendships-reject">
                     <div class="endpoint-header">
                         <span class="method patch">PATCH</span>
-                        <span class="path">/friendships/:friendshipId/reject</span>
+                        <span class="path">/api/v1/friendships/:friendshipId/reject</span>
                         <span class="auth-badge">Protected</span>
                     </div>
                     <div class="endpoint-body">
-                        <div class="description">Reject a friendship request.</div>
+                        <div class="description">Rejects a pending request and deletes the messages between those two users. Only the invited user can do it.</div>
                     </div>
                 </div>
 
                 <div class="endpoint" id="friendships-block">
                     <div class="endpoint-header">
                         <span class="method patch">PATCH</span>
-                        <span class="path">/friendships/:friendshipId/block</span>
+                        <span class="path">/api/v1/friendships/:friendshipId/block</span>
                         <span class="auth-badge">Protected</span>
                     </div>
                     <div class="endpoint-body">
-                        <div class="description">Block a user (via their friendship ID).</div>
+                        <div class="description">Sets the friendship to blocked. Either of the two people in it can do it.</div>
                     </div>
                 </div>
             </section>
@@ -367,7 +366,7 @@
                 <div class="endpoint" id="messages-send">
                     <div class="endpoint-header">
                         <span class="method post">POST</span>
-                        <span class="path">/messages/</span>
+                        <span class="path">/api/v1/messages/</span>
                         <span class="auth-badge">Protected</span>
                     </div>
                     <div class="endpoint-body">
@@ -382,7 +381,7 @@
                 <div class="endpoint" id="messages-last">
                     <div class="endpoint-header">
                         <span class="method get">GET</span>
-                        <span class="path">/messages/last</span>
+                        <span class="path">/api/v1/messages/last</span>
                         <span class="auth-badge">Protected</span>
                     </div>
                     <div class="endpoint-body">
@@ -393,7 +392,7 @@
                 <div class="endpoint" id="messages-convo">
                     <div class="endpoint-header">
                         <span class="method get">GET</span>
-                        <span class="path">/messages/:otherUserId</span>
+                        <span class="path">/api/v1/messages/:otherUserId</span>
                         <span class="auth-badge">Protected</span>
                     </div>
                     <div class="endpoint-body">
@@ -404,7 +403,7 @@
                 <div class="endpoint" id="messages-read">
                     <div class="endpoint-header">
                         <span class="method patch">PATCH</span>
-                        <span class="path">/messages/:messageId/read</span>
+                        <span class="path">/api/v1/messages/:messageId/read</span>
                         <span class="auth-badge">Protected</span>
                     </div>
                     <div class="endpoint-body">
@@ -415,11 +414,11 @@
                 <div class="endpoint" id="messages-delete">
                     <div class="endpoint-header">
                         <span class="method delete">DELETE</span>
-                        <span class="path">/messages/:messageId</span>
+                        <span class="path">/api/v1/messages/:messageId</span>
                         <span class="auth-badge">Protected</span>
                     </div>
                     <div class="endpoint-body">
-                        <div class="description">Delete a message (soft or hard delete depending on implementation).</div>
+                        <div class="description">Deletes the message. Only the sender can do it. The socket notice goes to the two people in the conversation.</div>
                     </div>
                 </div>
             </section>

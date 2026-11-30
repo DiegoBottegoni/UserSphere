@@ -8,6 +8,7 @@ import {
 import { prisma } from '@/infrastructure/prisma/client';
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
 import { UnauthorizedError } from '@/infrastructure/errors/UnauthorizedError';
+import { ForbiddenError } from '@/infrastructure/errors/ForbiddenError';
 
 describe('MessageService Integration Tests', () => {
   let aliceId: string;
@@ -125,15 +126,21 @@ describe('MessageService Integration Tests', () => {
   });
 
   describe('deleteMessage', () => {
-    it('should delete a message', async () => {
+    it('should delete a message sent by the actor', async () => {
       const message = await sendMessage(aliceId, bobId, 'To be deleted');
 
-      await deleteMessage(message.id);
+      await deleteMessage(message.id, aliceId);
 
       const found = await prisma.message.findUnique({
         where: { id: message.id },
       });
       expect(found).toBeNull();
+    });
+
+    it('should reject a delete from anyone but the sender', async () => {
+      const message = await sendMessage(aliceId, bobId, 'Keep');
+
+      await expect(deleteMessage(message.id, bobId)).rejects.toThrow(ForbiddenError);
     });
   });
 });

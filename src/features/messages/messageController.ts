@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import * as messageService from '@/features/messages/messageService';
 import { io } from '@/server';
 import { connectedUsers } from '@/infrastructure/socket/connectedUsers';
+import { AppError } from '@/infrastructure/errors/AppError';
 
 // ============================
 // POST /messages
@@ -114,18 +115,29 @@ export const markAsRead = async (req: Request, res: Response) => {
 export const deleteMessage = async (req: Request, res: Response) => {
   try {
     const { messageId } = req.params;
+    const userId = req.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
 
     if (!messageId) {
       return res.status(400).json({ message: 'Message ID is required' });
     }
 
-    await messageService.deleteMessage(messageId);
+    const message = await messageService.deleteMessage(messageId, userId);
+    const payload = { messageId };
 
-    // 🔔 Emitir evento a cualquier usuario conectado que corresponda
-    io.emit('message:deleted', { messageId });
+    for (const participantId of [message.senderId, message.receiverId]) {
+      const socketId = connectedUsers.get(participantId);
+      if (socketId) io.to(socketId).emit('message:deleted', payload);
+    }
 
     return res.json({ message: 'Message deleted' });
   } catch (error) {
+    if (error instanceof AppError) {
+      return res.status(error.statusCode).json({ message: error.message });
+    }
     console.error(error);
     return res.status(500).json({ message: 'Error deleting message' });
   }

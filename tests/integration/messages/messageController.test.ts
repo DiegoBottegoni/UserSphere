@@ -127,10 +127,15 @@ describe('MessageController Unit Tests', () => {
   describe('deleteMessage', () => {
     it('should delete message', async () => {
       req.params = { messageId: 'msg-1' };
+      (messageService.deleteMessage as jest.Mock).mockResolvedValue({
+        id: 'msg-1',
+        senderId: 'user-1',
+        receiverId: 'user-2',
+      });
 
       await deleteMessage(req as Request, res as Response);
 
-      expect(messageService.deleteMessage).toHaveBeenCalledWith('msg-1');
+      expect(messageService.deleteMessage).toHaveBeenCalledWith('msg-1', 'user-1');
       expect(res.json).toHaveBeenCalledWith({ message: 'Message deleted' });
     });
   });
