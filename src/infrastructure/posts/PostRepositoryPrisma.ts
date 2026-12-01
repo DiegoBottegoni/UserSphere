@@ -9,6 +9,9 @@ const includePublisher = {
       name: true,
     },
   },
+  images: {
+    orderBy: { position: 'asc' as const },
+  },
 } as const;
 
 export class PostRepositoryPrisma implements PostRepository {

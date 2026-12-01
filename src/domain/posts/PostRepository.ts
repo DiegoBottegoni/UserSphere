@@ -1,4 +1,4 @@
-import { Neutered, Post, PostSex, PostSize, PostStatus, PostType } from '@prisma/client';
+import { Neutered, Post, PostImage, PostSex, PostSize, PostStatus, PostType } from '@prisma/client';
 
 export type PostPublisher = {
   id: string;
@@ -7,6 +7,7 @@ export type PostPublisher = {
 
 export type PostWithPublisher = Post & {
   publisher: PostPublisher;
+  images: PostImage[];
 };
 
 export type NewPost = {

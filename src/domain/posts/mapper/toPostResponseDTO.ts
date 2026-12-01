@@ -23,4 +23,8 @@ export const toPostResponseDTO = (post: PostWithPublisher): PostResponseDTO => (
     id: post.publisher.id,
     name: post.publisher.name,
   },
+  images: post.images.map(image => ({
+    id: image.id,
+    isPrimary: image.isPrimary,
+  })),
 });

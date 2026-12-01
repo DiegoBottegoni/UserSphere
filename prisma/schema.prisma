@@ -118,6 +118,20 @@ model Post {
   publisherId String
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @default(now()) @updatedAt
+  images      PostImage[]
+}
+
+model PostImage {
+  id          String   @id @default(uuid())
+  post        Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId      String
+  storageKey  String   @unique
+  contentType String
+  position    Int
+  isPrimary   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([postId])
 }
 
 enum PostType {

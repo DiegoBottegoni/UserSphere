@@ -5,6 +5,11 @@ export interface PostPublisherDTO {
   name: string;
 }
 
+export interface PostImageDTO {
+  id: string;
+  isPrimary: boolean;
+}
+
 export interface PostResponseDTO {
   id: string;
   name: string;
@@ -24,4 +29,5 @@ export interface PostResponseDTO {
   createdAt: Date;
   updatedAt: Date;
   publisher: PostPublisherDTO;
+  images: PostImageDTO[];
 }
