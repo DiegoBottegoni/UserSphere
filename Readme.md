@@ -1,18 +1,22 @@
 # UserSphere
 
-Proyecto de API diseñada para publicar un animal en adopción, en tránsito o perdido, y coordinarlo por chat.
+API para publicar un animal en adopción, en tránsito o perdido, y coordinarlo por chat.
 
-Alguien se registra, publica, y otra persona lo ve en el listado. Desde la publicación se abre la conversación con quien publicó. Escribir no exige ser contactos: coordinan libremente entre sí. El autor edita la ficha y cambia el estado. Reservado sigue en el listado. Adoptado sale.
+Alguien se registra, publica, y otra persona lo ve en el listado. Desde la publicación se abre la conversación con quien publicó. Escribir no exige ser contactos. El autor edita la ficha y cambia el estado. Reservado sigue en el listado. Adoptado sale.
 
 En el código la relación se llama `friendship`. En la pantalla se llama Contactos.
 
+Una publicación lleva hasta tres fotos. Una es la principal y es la que se muestra en el listado. Los bytes van a un almacenamiento de objetos compatible con S3. Postgres guarda la referencia, el orden y cuál es la principal. Entran JPEG, PNG y WebP, de hasta 2 MB cada una.
+
+Las denuncias no forman parte de esta versión. Corre en local. Hay un entorno privado para probarla. No es un deploy público.
+
 Node.js, Express, Prisma, PostgreSQL, Socket.IO y TypeScript.
 
-Fotos, denuncias y deploy quedan pendientes. Corre en local.
+El código se parte en tres lugares. `features` resuelve cada caso. `domain` define los contratos y no importa infraestructura. `infrastructure` habla con Postgres, el almacenamiento de fotos, las cookies y el socket.
 
 ## Requisitos
 
-Node.js y Docker.
+Node.js y Docker. Para guardar fotos de verdad hacen falta las variables de almacenamiento de `.env.example`. Sin ellas la API arranca igual y responde que el almacenamiento no está configurado.
 
 ## Levantar
 
@@ -47,7 +51,7 @@ curl -i -X POST http://localhost:3000/api/v1/auth/login \
   -d '{"email":"ada@example.com","password":"unaClave123"}'
 ```
 
-La sesión viaja en las cookies `accessToken` (15 minutos) y `refreshToken` (7 días). Son `httpOnly` y `sameSite: lax`. `secure` queda en `false` porque local es HTTP. `POST /api/v1/auth/refresh` renueva la corta. `GET /api/v1/auth/me` devuelve la sesión. `POST /api/v1/auth/logout` la cierra.
+La sesión viaja en las cookies `accessToken` (15 minutos) y `refreshToken` (7 días). Son `httpOnly`. En local, `sameSite` es `lax` y `secure` es `false`, porque el sitio es HTTP. `POST /api/v1/auth/refresh` renueva la corta. `GET /api/v1/auth/me` devuelve la sesión. `POST /api/v1/auth/logout` la cierra.
 
 Con sesión: publicaciones en `/api/v1/posts`, contactos en `/api/v1/friendships` y mensajes en `/api/v1/messages`. El socket escucha en el mismo puerto y usa la cookie `accessToken`.
 
@@ -57,7 +61,7 @@ Google está en el código y queda afuera de este recorrido. Las variables está
 
 ## Tests
 
-Los tests vacían las tablas de la base a la que se conectan. Usan `prisma/.env.test`, no el `.env` de desarrollo.
+Los tests vacían las tablas de la base a la que se conectan. Usan `prisma/.env.test`, no el `.env` de desarrollo. Las fotos de prueba quedan en memoria y no usan el almacenamiento real.
 
 Ese archivo lleva la misma `DATABASE_URL`, con el nombre de base `usersphere_test`, y los dos JWT.
 
