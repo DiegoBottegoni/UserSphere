@@ -9,11 +9,13 @@ import {
   googleCallback,
 } from './authController';
 import { verifyUserSession } from '@/infrastructure/middleware/authMiddleware';
+import { validate } from '@/infrastructure/middleware/validate';
+import { loginBody, registerBody } from './authSchemas';
 
 const router = Router();
 
-router.post('/register', register);
-router.post('/login', login);
+router.post('/register', validate({ body: registerBody }), register);
+router.post('/login', validate({ body: loginBody }), login);
 router.post('/refresh', refresh);
 
 router.get('/google', googleLogin);

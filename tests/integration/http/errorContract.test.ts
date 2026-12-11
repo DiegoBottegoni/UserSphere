@@ -76,6 +76,12 @@ describe('HTTP error contract', () => {
       .send({ name: '', description: '' })
       .expect(400);
 
-    expectError(response.body, 'BAD_REQUEST');
+    expect(response.body).toEqual({
+      error: {
+        code: 'BAD_REQUEST',
+        message: 'Invalid input',
+        details: { fields: { 'body.name': 'Required', 'body.description': 'Required' } },
+      },
+    });
   });
 });

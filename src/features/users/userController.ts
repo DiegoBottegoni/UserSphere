@@ -84,16 +84,7 @@ export const removeUser = async (req: Request, res: Response, next: NextFunction
 
 export const searchUsers = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { q } = req.query;
-    if (!q || typeof q !== 'string') {
-      throw new BadRequestError('Missing or invalid search query parameter "q"');
-    }
-
-    if (q.trim().length < 2) {
-      throw new BadRequestError('Search query must be at least 2 characters');
-    }
-
-    const users = await searchUsersService(q.trim());
+    const users = await searchUsersService(String(req.query.q).trim());
     return res.json(users);
   } catch (err) {
     next(err);

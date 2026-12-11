@@ -5,6 +5,10 @@ import { prisma } from '@/infrastructure/prisma/client';
 import { UserRepositoryPrisma } from '@/infrastructure/users/UserRepositoryPrisma';
 import { connectedUsers } from '@/infrastructure/socket/connectedUsers';
 import { sessionAllows } from '@/infrastructure/auth/refreshSession';
+import { z } from 'zod';
+import { id, messageContent } from '@/infrastructure/validation/fields';
+
+const socketMessage = z.object({ receiverId: id, content: messageContent });
 
 const userRepository = new UserRepositoryPrisma();
 
@@ -81,48 +85,44 @@ export const setupSocket = (io: Server) => {
       console.error('Registration error:', err);
     }
 
-    socket.on(
-      'message:send',
-      async ({
-        receiverId,
-        content,
-      }: {
-        receiverId: string;
-        content: string;
-        senderId?: string;
-      }) => {
-        const senderId = socket.data.userId as string;
+    socket.on('message:send', async (payload: unknown) => {
+      const parsed = socketMessage.safeParse(payload);
+      if (!parsed.success) return;
+      const { receiverId, content } = parsed.data;
+      const senderId = socket.data.userId as string;
 
-        try {
-          const receiverSocket = connectedUsers.get(receiverId);
-          const initialStatus = receiverSocket ? MessageStatus.DELIVERED : MessageStatus.SENT;
+      try {
+        const receiverSocket = connectedUsers.get(receiverId);
+        const initialStatus = receiverSocket ? MessageStatus.DELIVERED : MessageStatus.SENT;
 
-          const message = await prisma.message.create({
-            data: {
-              senderId,
-              receiverId,
-              content,
-              status: initialStatus,
-            },
-            include: {
-              sender: { select: { id: true, name: true, email: true } },
-              receiver: { select: { id: true, name: true, email: true } },
-            },
-          });
+        const message = await prisma.message.create({
+          data: {
+            senderId,
+            receiverId,
+            content,
+            status: initialStatus,
+          },
+          include: {
+            sender: { select: { id: true, name: true, email: true } },
+            receiver: { select: { id: true, name: true, email: true } },
+          },
+        });
 
-          notify(io, receiverId, 'message:new', message);
-          notify(io, senderId, 'message:sent', message);
-        } catch (err) {
-          if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') {
-            console.warn('Message send failed: Sender or Receiver not found.');
-          } else {
-            console.error('Error sending message:', err);
-          }
+        notify(io, receiverId, 'message:new', message);
+        notify(io, senderId, 'message:sent', message);
+      } catch (err) {
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') {
+          console.warn('Message send failed: Sender or Receiver not found.');
+        } else {
+          console.error('Error sending message:', err);
         }
       }
-    );
+    });
 
-    socket.on('message:read', async (messageId: string) => {
+    socket.on('message:read', async (payload: unknown) => {
+      const parsed = id.safeParse(payload);
+      if (!parsed.success) return;
+      const messageId = parsed.data;
       const readerId = socket.data.userId as string;
 
       try {
