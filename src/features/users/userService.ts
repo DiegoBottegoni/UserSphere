@@ -69,9 +69,11 @@ export const createUser = async (data: CreateUserDTO): Promise<UserResponseDTO> 
 };
 
 export const updateUser = async (id: string, data: UpdateUserDTO): Promise<UserResponseDTO> => {
-  const { password, ...rest } = data;
-  const updateData: any = { ...rest }; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const { name, email, password } = data;
+  const updateData: { name?: string; email?: string; passwordHash?: string } = {};
 
+  if (name !== undefined) updateData.name = name;
+  if (email !== undefined) updateData.email = email;
   if (password) {
     updateData.passwordHash = await bcrypt.hash(password, 10);
   }
