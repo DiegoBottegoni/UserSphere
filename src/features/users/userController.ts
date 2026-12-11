@@ -8,6 +8,7 @@ import {
 } from '@/features/users/userService';
 import { UpdateUserDTO } from '@/domain/users/dto';
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
+import { ForbiddenError } from '@/infrastructure/errors/ForbiddenError';
 import { io } from '@/server';
 import { connectedUsers } from '@/infrastructure/socket/connectedUsers';
 import { clearCookieOptions } from '@/infrastructure/auth/cookies';
@@ -42,7 +43,7 @@ export const updateExistingUser = async (req: Request, res: Response, next: Next
 
     if (!id) throw new BadRequestError('Missing user id');
     if (userIdFromToken !== id)
-      return res.status(403).json({ error: 'You are not authorized to update this user' });
+      throw new ForbiddenError('You are not authorized to update this user');
 
     const data: UpdateUserDTO = req.body;
     const updatedUser = await updateUser(id, data);
@@ -68,7 +69,7 @@ export const removeUser = async (req: Request, res: Response, next: NextFunction
     if (!id) throw new BadRequestError('Missing user id');
 
     if (userIdFromToken !== id) {
-      return res.status(403).json({ error: 'You are not authorized to delete this user' });
+      throw new ForbiddenError('You are not authorized to delete this user');
     }
 
     await deleteUser(id);

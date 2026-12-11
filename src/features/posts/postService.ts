@@ -4,6 +4,7 @@ import { NewPost } from '@/domain/posts/PostRepository';
 import { toPostResponseDTO } from '@/domain/posts/mapper/toPostResponseDTO';
 import { PostRepositoryPrisma } from '@/infrastructure/posts/PostRepositoryPrisma';
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
+import { NotFoundError } from '@/infrastructure/errors/NotFoundError';
 import { ForbiddenError } from '@/infrastructure/errors/ForbiddenError';
 
 const postRepository = new PostRepositoryPrisma();
@@ -101,14 +102,14 @@ export const listMyPosts = async (publisherId: string) => {
 
 export const getPost = async (postId: string) => {
   const post = await postRepository.findById(postId);
-  if (!post) throw new BadRequestError('Post not found');
+  if (!post) throw new NotFoundError('Post not found');
   return toPostResponseDTO(post);
 };
 
 export const updatePost = async (postId: string, actorId: string, input: PostWriteDTO) => {
   const details = readPost(input);
   const post = await postRepository.findById(postId);
-  if (!post) throw new BadRequestError('Post not found');
+  if (!post) throw new NotFoundError('Post not found');
   if (post.publisherId !== actorId) {
     throw new ForbiddenError('Only the person who published this post can edit it');
   }
@@ -128,7 +129,7 @@ export const updatePostStatus = async (
   const nextStatus = status as PostStatus;
 
   const post = await postRepository.findById(postId);
-  if (!post) throw new BadRequestError('Post not found');
+  if (!post) throw new NotFoundError('Post not found');
   if (post.publisherId !== actorId) {
     throw new ForbiddenError('Only the person who published this post can change its status');
   }

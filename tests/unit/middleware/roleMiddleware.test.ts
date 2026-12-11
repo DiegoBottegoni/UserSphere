@@ -28,26 +28,31 @@ describe('verifyRole Middleware', () => {
     expect(res.status).not.toHaveBeenCalled();
   });
 
-  it('should return 403 if user does not have allowed role', () => {
+  it('should pass a 403 to the error handler if the role is not allowed', () => {
     req.user = { role: Role.USER } as any;
     const middleware = verifyRole([Role.ADMIN]);
 
     middleware(req as Request, res as Response, next);
 
-    expect(res.status).toHaveBeenCalledWith(403);
-    expect(res.json).toHaveBeenCalledWith({ message: 'Forbidden: Insufficient permissions' });
-    expect(next).not.toHaveBeenCalled();
+    expect(res.status).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({ statusCode: 403, message: 'Forbidden: Insufficient permissions' })
+    );
   });
 
-  it('should return 401 if user is missing', () => {
+  it('should pass a 401 to the error handler if user is missing', () => {
     req.user = undefined as any;
     const middleware = verifyRole([Role.ADMIN]);
 
     middleware(req as Request, res as Response, next);
 
-    expect(res.status).toHaveBeenCalledWith(401);
-    expect(res.json).toHaveBeenCalledWith({ message: 'Unauthorized: User not found in request' });
-    expect(next).not.toHaveBeenCalled();
+    expect(res.status).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({
+        statusCode: 401,
+        message: 'Unauthorized: User not found in request',
+      })
+    );
   });
 
   it('should allow multiple roles', () => {

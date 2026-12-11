@@ -1,7 +1,7 @@
 import { MessageRepositoryPrisma } from '@/infrastructure/messages/MessageRepositoryPrisma';
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
 import { ForbiddenError } from '@/infrastructure/errors/ForbiddenError';
-import { UnauthorizedError } from '@/infrastructure/errors/UnauthorizedError';
+import { NotFoundError } from '@/infrastructure/errors/NotFoundError';
 
 const messageRepo = new MessageRepositoryPrisma();
 
@@ -25,7 +25,7 @@ export const markAsRead = async (messageId: string, userId: string) => {
   const message = await messageRepo.findById(messageId);
 
   if (!message) {
-    throw new Error('Message not found');
+    throw new NotFoundError('Message not found');
   }
 
   if (message.senderId === userId) {
@@ -33,7 +33,7 @@ export const markAsRead = async (messageId: string, userId: string) => {
   }
 
   if (message.receiverId !== userId) {
-    throw new UnauthorizedError('User not authorized to mark this message as read');
+    throw new ForbiddenError('User not authorized to mark this message as read');
   }
 
   return await messageRepo.markAsRead(messageId);
@@ -50,7 +50,7 @@ export const deleteMessage = async (messageId: string, actorId: string) => {
   const message = await messageRepo.findById(messageId);
 
   if (!message) {
-    throw new BadRequestError('Message not found');
+    throw new NotFoundError('Message not found');
   }
 
   if (message.senderId !== actorId) {

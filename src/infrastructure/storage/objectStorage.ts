@@ -4,7 +4,7 @@ import {
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
-import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
+import { ServiceUnavailableError } from '@/infrastructure/errors/ServiceUnavailableError';
 
 export type StoredObject = {
   body: Buffer;
@@ -35,11 +35,11 @@ class MemoryObjectStorage implements ObjectStorage {
 
 class UnconfiguredObjectStorage implements ObjectStorage {
   async put(_key: string, _body: Buffer, _contentType: string): Promise<void> {
-    throw new BadRequestError('Image storage is not configured');
+    throw new ServiceUnavailableError('Image storage is not configured');
   }
 
   async get(_key: string): Promise<StoredObject | null> {
-    throw new BadRequestError('Image storage is not configured');
+    throw new ServiceUnavailableError('Image storage is not configured');
   }
 
   async delete(_key: string): Promise<void> {
@@ -78,7 +78,7 @@ class S3ObjectStorage implements ObjectStorage {
     } catch (error) {
       const name = (error as { name?: string }).name;
       if (name === 'NoSuchKey' || name === 'NotFound') return null;
-      throw new BadRequestError('Could not read the photo');
+      throw new ServiceUnavailableError('Could not read the photo');
     }
   }
 

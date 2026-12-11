@@ -3,6 +3,7 @@ import { FriendshipRepositoryPrisma } from '@/infrastructure/friendships/Friends
 import { UserResponseDTO, CreateUserDTO, UpdateUserDTO } from '@/domain/users/dto';
 import bcrypt from 'bcryptjs';
 import { revokeAllSessions } from '@/infrastructure/auth/refreshSession';
+import { NotFoundError } from '@/infrastructure/errors/NotFoundError';
 
 const userRepository = new UserRepositoryPrisma();
 const friendshipRepository = new FriendshipRepositoryPrisma();
@@ -14,7 +15,7 @@ const canSeePresence = async (viewerId: string | undefined, userId: string) => {
 
 export const getUserById = async (id: string, viewerId?: string): Promise<UserResponseDTO> => {
   const user = await userRepository.findById(id);
-  if (!user) throw new Error('User not found');
+  if (!user) throw new NotFoundError('User not found');
   const showPresence = await canSeePresence(viewerId, id);
 
   return {

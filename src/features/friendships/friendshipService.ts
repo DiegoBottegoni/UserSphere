@@ -2,12 +2,13 @@ import { FriendshipStatus } from '@prisma/client';
 import { FriendshipRepositoryPrisma } from '@/infrastructure/friendships/FriendshipRepositoryPrisma';
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
 import { ForbiddenError } from '@/infrastructure/errors/ForbiddenError';
+import { NotFoundError } from '@/infrastructure/errors/NotFoundError';
 
 const friendshipRepository = new FriendshipRepositoryPrisma();
 
 const loadFriendship = async (friendshipId: string) => {
   const friendship = await friendshipRepository.findById(friendshipId);
-  if (!friendship) throw new BadRequestError('Friendship not found');
+  if (!friendship) throw new NotFoundError('Friendship not found');
   return friendship;
 };
 

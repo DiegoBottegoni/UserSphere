@@ -1,176 +1,120 @@
 import { Request, Response, NextFunction } from 'express';
-import { errorHandler } from '@/infrastructure/middleware/errorHandler';
+import { errorHandler, notFound } from '@/infrastructure/middleware/errorHandler';
 import { AppError } from '@/infrastructure/errors/AppError';
+import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
+import { ConflictError } from '@/infrastructure/errors/ConflictError';
+import { ForbiddenError } from '@/infrastructure/errors/ForbiddenError';
+import { NotFoundError } from '@/infrastructure/errors/NotFoundError';
 import { ServiceUnavailableError } from '@/infrastructure/errors/ServiceUnavailableError';
 import { UnauthorizedError } from '@/infrastructure/errors/UnauthorizedError';
-import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
 
-// Helper to create mock Express request object
-const createMockReq = (): Partial<Request> => ({});
-
-// Helper to create mock Express response object
 const createMockRes = (): any => {
-  const res: any = {
-    statusCode: 200,
-    responseBody: null,
-  };
-  res.status = jest.fn((code: number) => {
-    res.statusCode = code;
-    return res;
-  });
-  res.json = jest.fn((body: any) => {
-    res.responseBody = body;
-    return res;
-  });
+  const res: any = {};
+  res.status = jest.fn(() => res);
+  res.json = jest.fn(() => res);
   return res;
 };
 
 describe('errorHandler Middleware', () => {
-  let req: Request;
+  const req = { method: 'GET', originalUrl: '/api/v1/test', path: '/api/v1/test' } as Request;
   let res: any;
   let next: NextFunction;
 
   beforeEach(() => {
-    req = createMockReq() as Request;
     res = createMockRes();
     next = jest.fn();
+    (console.error as jest.Mock).mockClear();
   });
 
-  describe('ServiceUnavailableError', () => {
-    it('should return 503 with default message', () => {
-      const error = new ServiceUnavailableError();
-      errorHandler(error as any, req, res as Response, next);
+  const handle = (error: unknown) => errorHandler(error, req, res as Response, next);
 
-      expect(res.status).toHaveBeenCalledWith(503);
-      expect(res.json).toHaveBeenCalledWith({
-        error: 'Service unavailable. Please try again later.',
-      });
-    });
+  it.each([
+    [new BadRequestError('Invalid type'), 400, 'BAD_REQUEST', 'Invalid type'],
+    [new UnauthorizedError('Invalid token'), 401, 'UNAUTHORIZED', 'Invalid token'],
+    [new ForbiddenError('Only the owner'), 403, 'FORBIDDEN', 'Only the owner'],
+    [new NotFoundError('Post not found'), 404, 'NOT_FOUND', 'Post not found'],
+    [new ConflictError('Already exists'), 409, 'CONFLICT', 'Already exists'],
+    [
+      new ServiceUnavailableError(),
+      503,
+      'SERVICE_UNAVAILABLE',
+      'Service unavailable. Please try again later.',
+    ],
+  ])('answers %p with its status, code and message', (error, status, code, message) => {
+    expect(error).toBeInstanceOf(AppError);
 
-    it('should return 503 with custom message', () => {
-      const error = new ServiceUnavailableError('Database unavailable');
-      errorHandler(error as any, req, res as Response, next);
+    handle(error);
 
-      expect(res.status).toHaveBeenCalledWith(503);
-      expect(res.json).toHaveBeenCalledWith({
-        error: 'Database unavailable',
-      });
-    });
+    expect(res.status).toHaveBeenCalledWith(status);
+    expect(res.json).toHaveBeenCalledWith({ error: { code, message } });
+  });
 
-    it('should be an instance of AppError', () => {
-      const error = new ServiceUnavailableError();
-      expect(error).toBeInstanceOf(AppError);
-    });
+  it('includes details when the error carries them', () => {
+    handle(new BadRequestError('Invalid input', { fields: { name: 'Required' } }));
 
-    it('should result in same response as AppError(503)', () => {
-      const res2 = createMockRes();
-      const next2 = jest.fn();
-
-      const serviceUnavailableError = new ServiceUnavailableError('Database unavailable');
-      const appError503 = new AppError(503, 'Database unavailable');
-
-      errorHandler(serviceUnavailableError as any, req, res as Response, next);
-      errorHandler(appError503 as any, req, res2 as Response, next2);
-
-      expect(res.statusCode).toBe(res2.statusCode);
-      expect(res.responseBody).toEqual(res2.responseBody);
-    });
-
-    it('should have statusCode property 503', () => {
-      const error = new ServiceUnavailableError();
-      expect(error.statusCode).toBe(503);
+    expect(res.json).toHaveBeenCalledWith({
+      error: {
+        code: 'BAD_REQUEST',
+        message: 'Invalid input',
+        details: { fields: { name: 'Required' } },
+      },
     });
   });
 
-  describe('UnauthorizedError', () => {
-    it('should return 401 with default message', () => {
-      const error = new UnauthorizedError();
-      errorHandler(error as any, req, res as Response, next);
+  it('answers a unique constraint from Prisma as a conflict with the fields', () => {
+    handle({ code: 'P2002', meta: { target: ['email'] } });
 
-      expect(res.status).toHaveBeenCalledWith(401);
-      expect(res.json).toHaveBeenCalledWith({
-        error: 'Unauthorized. Please authenticate to access this resource.',
-      });
-    });
-
-    it('should return 401 with custom message', () => {
-      const error = new UnauthorizedError('Invalid token');
-      errorHandler(error as any, req, res as Response, next);
-
-      expect(res.status).toHaveBeenCalledWith(401);
-      expect(res.json).toHaveBeenCalledWith({
-        error: 'Invalid token',
-      });
-    });
-
-    it('should be an instance of AppError', () => {
-      const error = new UnauthorizedError();
-      expect(error).toBeInstanceOf(AppError);
-    });
-
-    it('should result in same response as AppError(401)', () => {
-      const res2 = createMockRes();
-      const next2 = jest.fn();
-
-      const unauthorizedError = new UnauthorizedError('Invalid token');
-      const appError401 = new AppError(401, 'Invalid token');
-
-      errorHandler(unauthorizedError as any, req, res as Response, next);
-      errorHandler(appError401 as any, req, res2 as Response, next2);
-
-      expect(res.statusCode).toBe(res2.statusCode);
-      expect(res.responseBody).toEqual(res2.responseBody);
-    });
-
-    it('should have statusCode property 401', () => {
-      const error = new UnauthorizedError();
-      expect(error.statusCode).toBe(401);
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(res.json).toHaveBeenCalledWith({
+      error: {
+        code: 'CONFLICT',
+        message: 'A record with this value already exists.',
+        details: { fields: ['email'] },
+      },
     });
   });
 
-  describe('BadRequestError', () => {
-    it('should return 400 with default message', () => {
-      const error = new BadRequestError();
-      errorHandler(error as any, req, res as Response, next);
+  it('answers a missing record from Prisma as not found', () => {
+    handle({ code: 'P2025' });
 
-      expect(res.status).toHaveBeenCalledWith(400);
-      expect(res.json).toHaveBeenCalledWith({
-        error: 'Bad request. Please check your input and try again.',
-      });
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(res.json).toHaveBeenCalledWith({
+      error: { code: 'NOT_FOUND', message: 'Record not found.' },
     });
+  });
 
-    it('should return 400 with custom message', () => {
-      const error = new BadRequestError('You cannot send a friendship request to yourself.');
-      errorHandler(error as any, req, res as Response, next);
+  it('answers malformed JSON as a bad request', () => {
+    handle(Object.assign(new SyntaxError('Unexpected token'), { type: 'entity.parse.failed' }));
 
-      expect(res.status).toHaveBeenCalledWith(400);
-      expect(res.json).toHaveBeenCalledWith({
-        error: 'You cannot send a friendship request to yourself.',
-      });
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      error: { code: 'INVALID_JSON', message: 'The request body is not valid JSON.' },
     });
+  });
 
-    it('should be an instance of AppError', () => {
-      const error = new BadRequestError();
-      expect(error).toBeInstanceOf(AppError);
+  it('hides the message of an unexpected error and logs it', () => {
+    const error = new Error('connection string leaked here');
+
+    handle(error);
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledWith({
+      error: { code: 'INTERNAL_ERROR', message: 'Internal server error' },
     });
+    expect(console.error).toHaveBeenCalledWith('GET /api/v1/test failed:', error);
+  });
 
-    it('should result in same response as AppError(400)', () => {
-      const res2 = createMockRes();
-      const next2 = jest.fn();
+  it('does not log errors caused by the client', () => {
+    handle(new NotFoundError('Post not found'));
 
-      const badRequestError = new BadRequestError('Invalid operation');
-      const appError400 = new AppError(400, 'Invalid operation');
+    expect(console.error).not.toHaveBeenCalled();
+  });
 
-      errorHandler(badRequestError as any, req, res as Response, next);
-      errorHandler(appError400 as any, req, res2 as Response, next2);
+  it('turns an unknown route into a not found error', () => {
+    notFound(req, res as Response, next);
 
-      expect(res.statusCode).toBe(res2.statusCode);
-      expect(res.responseBody).toEqual(res2.responseBody);
-    });
-
-    it('should have statusCode property 400', () => {
-      const error = new BadRequestError();
-      expect(error.statusCode).toBe(400);
-    });
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({ statusCode: 404, message: 'Route not found: GET /api/v1/test' })
+    );
   });
 });

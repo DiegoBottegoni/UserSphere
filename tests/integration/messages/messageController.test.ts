@@ -1,4 +1,4 @@
-import { Request, Response } from 'express';
+import { NextFunction, Request, Response } from 'express';
 import {
   sendMessage,
   getConversation,
@@ -23,6 +23,7 @@ jest.mock('@/infrastructure/socket/connectedUsers', () => ({
 describe('MessageController Unit Tests', () => {
   let req: Partial<Request>;
   let res: Partial<Response>;
+  let next: jest.MockedFunction<NextFunction>;
 
   beforeEach(() => {
     req = {
@@ -34,6 +35,7 @@ describe('MessageController Unit Tests', () => {
       status: jest.fn().mockReturnThis(),
       json: jest.fn(),
     };
+    next = jest.fn();
     jest.clearAllMocks();
   });
 
@@ -48,22 +50,22 @@ describe('MessageController Unit Tests', () => {
       };
       (messageService.sendMessage as jest.Mock).mockResolvedValue(mockMessage);
 
-      await sendMessage(req as Request, res as Response);
+      await sendMessage(req as Request, res as Response, next);
 
       expect(messageService.sendMessage).toHaveBeenCalledWith('user-1', 'user-2', 'Hello');
       expect(res.status).toHaveBeenCalledWith(201);
       expect(res.json).toHaveBeenCalledWith(mockMessage);
     });
 
-    it('should return 400 if fields are missing', async () => {
+    it('should pass a 400 to the error handler if fields are missing', async () => {
       req.body = { receiverId: 'user-2' }; // missing content
 
-      await sendMessage(req as Request, res as Response);
+      await sendMessage(req as Request, res as Response, next);
 
-      expect(res.status).toHaveBeenCalledWith(400);
-      expect(res.json).toHaveBeenCalledWith({
-        message: 'Missing required fields',
-      });
+      expect(next).toHaveBeenCalledWith(
+        expect.objectContaining({ statusCode: 400, message: 'Missing required fields' })
+      );
+      expect(res.status).not.toHaveBeenCalled();
     });
   });
 
@@ -73,7 +75,7 @@ describe('MessageController Unit Tests', () => {
       const mockMessages = [{ id: 'msg-1', content: 'Hi' }];
       (messageService.getConversation as jest.Mock).mockResolvedValue(mockMessages);
 
-      await getConversation(req as Request, res as Response);
+      await getConversation(req as Request, res as Response, next);
 
       expect(messageService.getConversation).toHaveBeenCalledWith('user-1', 'user-2');
       expect(res.json).toHaveBeenCalledWith(mockMessages);
@@ -85,18 +87,18 @@ describe('MessageController Unit Tests', () => {
       const mockLastMessages = [{ id: 'msg-1' }];
       (messageService.getLastMessages as jest.Mock).mockResolvedValue(mockLastMessages);
 
-      await getLastMessages(req as Request, res as Response);
+      await getLastMessages(req as Request, res as Response, next);
 
       expect(messageService.getLastMessages).toHaveBeenCalledWith('user-1');
       expect(res.json).toHaveBeenCalledWith(mockLastMessages);
     });
 
-    it('should return 401 if user not authenticated', async () => {
+    it('should pass a 401 to the error handler if user is missing', async () => {
       delete req.user;
 
-      await getLastMessages(req as Request, res as Response);
+      await getLastMessages(req as Request, res as Response, next);
 
-      expect(res.status).toHaveBeenCalledWith(401);
+      expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 401 }));
     });
   });
 
@@ -106,7 +108,7 @@ describe('MessageController Unit Tests', () => {
       const mockMessage = { id: 'msg-1', isRead: true, senderId: 'user-2' };
       (messageService.markAsRead as jest.Mock).mockResolvedValue(mockMessage);
 
-      await markAsRead(req as Request, res as Response);
+      await markAsRead(req as Request, res as Response, next);
 
       expect(messageService.markAsRead).toHaveBeenCalledWith('msg-1', 'user-1');
       expect(res.json).toHaveBeenCalledWith(mockMessage);
@@ -122,7 +124,7 @@ describe('MessageController Unit Tests', () => {
         receiverId: 'user-2',
       });
 
-      await deleteMessage(req as Request, res as Response);
+      await deleteMessage(req as Request, res as Response, next);
 
       expect(messageService.deleteMessage).toHaveBeenCalledWith('msg-1', 'user-1');
       expect(res.json).toHaveBeenCalledWith({ message: 'Message deleted' });

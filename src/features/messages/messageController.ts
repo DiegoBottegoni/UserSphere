@@ -1,19 +1,25 @@
-import { Request, Response } from 'express';
+import { NextFunction, Request, Response } from 'express';
 import * as messageService from '@/features/messages/messageService';
 import { io } from '@/server';
 import { connectedUsers } from '@/infrastructure/socket/connectedUsers';
-import { AppError } from '@/infrastructure/errors/AppError';
+import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
+import { UnauthorizedError } from '@/infrastructure/errors/UnauthorizedError';
+
+const actorId = (req: Request) => {
+  if (!req.user) throw new UnauthorizedError('Unauthorized');
+  return req.user.id;
+};
 
 // ============================
 // POST /messages
 // ============================
-export const sendMessage = async (req: Request, res: Response) => {
+export const sendMessage = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const senderId = req.user?.id;
-    const { receiverId, content } = req.body;
+    const senderId = actorId(req);
+    const { receiverId, content } = req.body ?? {};
 
-    if (!senderId || !receiverId || !content) {
-      return res.status(400).json({ message: 'Missing required fields' });
+    if (!receiverId || !content) {
+      throw new BadRequestError('Missing required fields');
     }
 
     let message = await messageService.sendMessage(senderId, receiverId, content);
@@ -31,63 +37,51 @@ export const sendMessage = async (req: Request, res: Response) => {
 
     return res.status(201).json(message);
   } catch (error) {
-    console.error(error);
-    return res.status(500).json({ message: 'Error sending message' });
+    return next(error);
   }
 };
 
 // ============================
 // GET /messages/conversation/:otherUserId
 // ============================
-export const getConversation = async (req: Request, res: Response) => {
+export const getConversation = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = req.user?.id;
+    const userId = actorId(req);
     const { otherUserId } = req.params;
 
-    if (!userId || !otherUserId) {
-      return res.status(400).json({ message: 'Missing required fields' });
+    if (!otherUserId) {
+      throw new BadRequestError('Missing required fields');
     }
 
     const messages = await messageService.getConversation(userId, otherUserId);
     return res.json(messages);
   } catch (error) {
-    console.error(error);
-    return res.status(500).json({ message: 'Error fetching conversation' });
+    return next(error);
   }
 };
 
 // ============================
 // GET /messages/last
 // ============================
-export const getLastMessages = async (req: Request, res: Response) => {
+export const getLastMessages = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = req.user?.id;
-    if (!userId) {
-      return res.status(401).json({ message: 'Unauthorized' });
-    }
-
-    const lastMessages = await messageService.getLastMessages(userId);
+    const lastMessages = await messageService.getLastMessages(actorId(req));
     return res.json(lastMessages);
   } catch (error) {
-    console.error(error);
-    return res.status(500).json({ message: 'Error fetching last messages' });
+    return next(error);
   }
 };
 
 // ============================
 // PATCH /messages/:messageId/read
 // ============================
-export const markAsRead = async (req: Request, res: Response) => {
+export const markAsRead = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { messageId } = req.params;
-    const userId = req.user?.id;
+    const userId = actorId(req);
 
     if (!messageId) {
-      return res.status(400).json({ message: 'Message ID is required' });
-    }
-
-    if (!userId) {
-      return res.status(401).json({ message: 'Unauthorized' });
+      throw new BadRequestError('Message ID is required');
     }
 
     const message = await messageService.markAsRead(messageId, userId);
@@ -103,20 +97,18 @@ export const markAsRead = async (req: Request, res: Response) => {
 
     return res.json(message);
   } catch (error) {
-    console.error(error);
-    return res.status(400).json({ message: (error as Error).message });
+    return next(error);
   }
 };
 
 // ============================
-// DELETE /messages/:messageId
+// DELETE /messages/with/:otherUserId
 // ============================
-export const deleteConversation = async (req: Request, res: Response) => {
+export const deleteConversation = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = req.user?.id;
+    const userId = actorId(req);
     const { otherUserId } = req.params;
-    if (!userId) return res.status(401).json({ message: 'Unauthorized' });
-    if (!otherUserId) return res.status(400).json({ message: 'Missing user id' });
+    if (!otherUserId) throw new BadRequestError('Missing user id');
 
     await messageService.deleteConversation(userId, otherUserId);
     const socketId = connectedUsers.get(userId);
@@ -125,24 +117,17 @@ export const deleteConversation = async (req: Request, res: Response) => {
     }
     return res.json({ message: 'Conversation deleted' });
   } catch (error) {
-    if (error instanceof AppError) {
-      return res.status(error.statusCode).json({ message: error.message });
-    }
-    return res.status(400).json({ message: (error as Error).message });
+    return next(error);
   }
 };
 
-export const deleteMessage = async (req: Request, res: Response) => {
+export const deleteMessage = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { messageId } = req.params;
-    const userId = req.user?.id;
-
-    if (!userId) {
-      return res.status(401).json({ message: 'Unauthorized' });
-    }
+    const userId = actorId(req);
 
     if (!messageId) {
-      return res.status(400).json({ message: 'Message ID is required' });
+      throw new BadRequestError('Message ID is required');
     }
 
     const message = await messageService.deleteMessage(messageId, userId);
@@ -155,10 +140,6 @@ export const deleteMessage = async (req: Request, res: Response) => {
 
     return res.json({ message: 'Message deleted' });
   } catch (error) {
-    if (error instanceof AppError) {
-      return res.status(error.statusCode).json({ message: error.message });
-    }
-    console.error(error);
-    return res.status(500).json({ message: 'Error deleting message' });
+    return next(error);
   }
 };

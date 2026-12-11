@@ -92,7 +92,7 @@ describe('UserController Integration Tests', () => {
       await removeUser(req as Request, res as Response, next);
 
       expect(userService.deleteUser).not.toHaveBeenCalled();
-      expect(res.status).toHaveBeenCalledWith(403);
+      expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 403 }));
     });
   });
 });

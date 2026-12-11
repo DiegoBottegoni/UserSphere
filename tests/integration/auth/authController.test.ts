@@ -78,8 +78,9 @@ describe('AuthController Unit Tests', () => {
     it('should return 401 if refresh token is missing', async () => {
       req.cookies = {};
       await refresh(req as Request, res as Response, next);
-      expect(res.status).toHaveBeenCalledWith(401);
-      expect(res.json).toHaveBeenCalledWith({ message: 'Missing refresh token' });
+      expect(next).toHaveBeenCalledWith(
+        expect.objectContaining({ statusCode: 401, message: 'Missing refresh token' })
+      );
     });
 
     it('should issue new access token', async () => {

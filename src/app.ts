@@ -9,7 +9,7 @@ import friendshipRoutes from '@/features/friendships/friendshipRoutes';
 import messageRoutes from '@/features/messages/messageRoutes';
 import postRoutes from '@/features/posts/postRoutes';
 
-import { errorHandler } from '@/infrastructure/middleware/errorHandler';
+import { errorHandler, notFound } from '@/infrastructure/middleware/errorHandler';
 
 export const createApp = () => {
   const app = express();
@@ -31,13 +31,14 @@ export const createApp = () => {
   app.use('/api/v1/messages', messageRoutes);
   app.use('/api/v1/posts', postRoutes);
 
-  app.use(errorHandler);
-
   app.use('/docs', express.static(path.join(__dirname, '../docs')));
 
   app.get('/', (_req, res) => {
     res.sendFile(path.join(__dirname, '../docs/api-docs.html'));
   });
+
+  app.use(notFound);
+  app.use(errorHandler);
 
   return app;
 };

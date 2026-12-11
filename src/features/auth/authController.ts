@@ -9,6 +9,8 @@ import {
 } from './authService';
 import { toAuthUserDTO } from '@/domain/auth/mapper/toAuthUserDTO';
 import { accessCookie, clearCookieOptions, refreshCookie } from '@/infrastructure/auth/cookies';
+import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
+import { UnauthorizedError } from '@/infrastructure/errors/UnauthorizedError';
 
 export const register = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -47,7 +49,7 @@ export const me = async (req: Request, res: Response) => {
 export const refresh = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const refreshToken = req.cookies.refreshToken;
-    if (!refreshToken) return res.status(401).json({ message: 'Missing refresh token' });
+    if (!refreshToken) throw new UnauthorizedError('Missing refresh token');
 
     const tokens = await refreshAccessToken(refreshToken);
 
@@ -82,10 +84,7 @@ export const googleCallback = async (req: Request, res: Response, next: NextFunc
   try {
     const { code } = req.query;
 
-    if (!code) {
-      res.status(400).json({ message: 'Authorization code missing' });
-      return;
-    }
+    if (!code) throw new BadRequestError('Authorization code missing');
 
     const { accessToken, refreshToken } = await loginWithGoogle(code as string);
 

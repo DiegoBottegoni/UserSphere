@@ -1,51 +1,46 @@
-import { Request, Response } from 'express';
+import { NextFunction, Request, Response } from 'express';
 import * as friendshipService from '@/features/friendships/friendshipService';
 import { io } from '@/server';
 import { connectedUsers } from '@/infrastructure/socket/connectedUsers';
-import { AppError } from '@/infrastructure/errors/AppError';
+import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
+import { UnauthorizedError } from '@/infrastructure/errors/UnauthorizedError';
 
-const sendError = (res: Response, error: unknown) => {
-  if (error instanceof AppError) {
-    return res.status(error.statusCode).json({ message: error.message });
-  }
-  return res.status(400).json({ message: (error as Error).message });
-};
-
-const actorId = (req: Request, res: Response) => {
-  if (!req.user) {
-    res.status(401).json({ message: 'Unauthorized' });
-    return null;
-  }
+const actorId = (req: Request) => {
+  if (!req.user) throw new UnauthorizedError('Unauthorized');
   return req.user.id;
 };
 
-export const sendRequest = async (req: Request, res: Response) => {
+const friendshipIdParam = (req: Request) => {
+  const { friendshipId } = req.params;
+  if (!friendshipId) throw new BadRequestError('Missing friendshipId parameter');
+  return friendshipId;
+};
+
+export const sendRequest = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    if (!req.user) return res.status(401).json({ message: 'Unauthorized' });
+    const userId = actorId(req);
     const { receiverId } = req.params;
 
-    if (!receiverId) return res.status(400).json({ message: 'Missing receiverId parameter' });
+    if (!receiverId) throw new BadRequestError('Missing receiverId parameter');
 
-    const friendship = await friendshipService.sendRequest(req.user.id, receiverId);
+    const friendship = await friendshipService.sendRequest(userId, receiverId);
 
     const receiverSocket = connectedUsers.get(receiverId);
     if (receiverSocket) io.to(receiverSocket).emit('friend:request:received', friendship);
 
-    const senderSocket = connectedUsers.get(req.user.id);
+    const senderSocket = connectedUsers.get(userId);
     if (senderSocket) io.to(senderSocket).emit('friend:request:sent', friendship);
 
     return res.status(201).json(friendship);
   } catch (error) {
-    return res.status(400).json({ message: (error as Error).message });
+    return next(error);
   }
 };
 
-export const acceptRequest = async (req: Request, res: Response) => {
+export const acceptRequest = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = actorId(req, res);
-    if (!userId) return;
-    const { friendshipId } = req.params;
-    if (!friendshipId) return res.status(400).json({ message: 'Missing friendshipId parameter' });
+    const userId = actorId(req);
+    const friendshipId = friendshipIdParam(req);
 
     const friendship = await friendshipService.acceptRequest(friendshipId, userId);
 
@@ -59,16 +54,14 @@ export const acceptRequest = async (req: Request, res: Response) => {
 
     return res.status(200).json(friendship);
   } catch (error) {
-    return sendError(res, error);
+    return next(error);
   }
 };
 
-export const rejectFriendRequest = async (req: Request, res: Response) => {
+export const rejectFriendRequest = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = actorId(req, res);
-    if (!userId) return;
-    const { friendshipId } = req.params;
-    if (!friendshipId) return res.status(400).json({ message: 'Missing friendshipId parameter' });
+    const userId = actorId(req);
+    const friendshipId = friendshipIdParam(req);
 
     const result = await friendshipService.rejectFriendRequest(friendshipId, userId);
 
@@ -82,16 +75,14 @@ export const rejectFriendRequest = async (req: Request, res: Response) => {
 
     return res.status(200).json({ message: 'Friendship and messages deleted successfully' });
   } catch (error) {
-    return sendError(res, error);
+    return next(error);
   }
 };
 
-export const removeContact = async (req: Request, res: Response) => {
+export const removeContact = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = actorId(req, res);
-    if (!userId) return;
-    const { friendshipId } = req.params;
-    if (!friendshipId) return res.status(400).json({ message: 'Missing friendshipId parameter' });
+    const userId = actorId(req);
+    const friendshipId = friendshipIdParam(req);
 
     const result = await friendshipService.removeContact(friendshipId, userId);
     const notice = { friendshipId };
@@ -103,16 +94,14 @@ export const removeContact = async (req: Request, res: Response) => {
 
     return res.status(200).json({ message: 'Contact removed' });
   } catch (error) {
-    return sendError(res, error);
+    return next(error);
   }
 };
 
-export const blockUser = async (req: Request, res: Response) => {
+export const blockUser = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = actorId(req, res);
-    if (!userId) return;
-    const { friendshipId } = req.params;
-    if (!friendshipId) return res.status(400).json({ message: 'Missing friendshipId parameter' });
+    const userId = actorId(req);
+    const friendshipId = friendshipIdParam(req);
 
     const friendship = await friendshipService.blockUser(friendshipId, userId);
 
@@ -126,42 +115,33 @@ export const blockUser = async (req: Request, res: Response) => {
 
     return res.status(200).json(friendship);
   } catch (error) {
-    return sendError(res, error);
+    return next(error);
   }
 };
 
-export const getPendingRequests = async (req: Request, res: Response) => {
+export const getPendingRequests = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    if (!req.user) return res.status(401).json({ message: 'Unauthorized' });
-
-    const pending = await friendshipService.getPendingRequests(req.user.id);
-
+    const pending = await friendshipService.getPendingRequests(actorId(req));
     return res.status(200).json(pending);
   } catch (error) {
-    return res.status(400).json({ message: (error as Error).message });
+    return next(error);
   }
 };
 
-export const getSentRequests = async (req: Request, res: Response) => {
+export const getSentRequests = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    if (!req.user) return res.status(401).json({ message: 'Unauthorized' });
-
-    const sent = await friendshipService.getSentRequests(req.user.id);
-
+    const sent = await friendshipService.getSentRequests(actorId(req));
     return res.status(200).json(sent);
   } catch (error) {
-    return res.status(400).json({ message: (error as Error).message });
+    return next(error);
   }
 };
 
-export const getAllFriends = async (req: Request, res: Response) => {
+export const getAllFriends = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    if (!req.user) return res.status(401).json({ message: 'Unauthorized' });
-
-    const friends = await friendshipService.getAllFriends(req.user.id);
-
+    const friends = await friendshipService.getAllFriends(actorId(req));
     return res.status(200).json(friends);
   } catch (error) {
-    return res.status(400).json({ message: (error as Error).message });
+    return next(error);
   }
 };
