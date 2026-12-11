@@ -1,3 +1,4 @@
+import { User } from '@prisma/client';
 import { NextFunction, Request, Response } from 'express';
 import {
   sendMessage,
@@ -27,7 +28,7 @@ describe('MessageController Unit Tests', () => {
 
   beforeEach(() => {
     req = {
-      user: { id: 'user-1' } as any,
+      user: { id: 'user-1' } as User,
       body: {},
       params: {},
     };

@@ -1,3 +1,4 @@
+import { User } from '@prisma/client';
 import { Request, Response, NextFunction } from 'express';
 import { getUser, updateExistingUser, removeUser } from '@/features/users/userController';
 import * as userService from '@/features/users/userService';
@@ -23,14 +24,14 @@ describe('UserController Integration Tests', () => {
   beforeEach(() => {
     req = {
       params: {},
-      user: { id: 'test-user-id' } as any, // Mock authenticated user
+      user: { id: 'test-user-id' } as User,
     };
     res = {
       status: jest.fn().mockReturnThis(),
       json: jest.fn().mockReturnThis(),
       send: jest.fn().mockReturnThis(),
       clearCookie: jest.fn().mockReturnThis(),
-    } as any;
+    };
     next = jest.fn();
   });
 

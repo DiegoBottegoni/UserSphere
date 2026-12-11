@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { verifyRole } from '@/infrastructure/middleware/roleMiddleware';
-import { Role } from '@prisma/client';
+import { Role, User } from '@prisma/client';
 
 describe('verifyRole Middleware', () => {
   let req: Partial<Request>;
@@ -9,17 +9,17 @@ describe('verifyRole Middleware', () => {
 
   beforeEach(() => {
     req = {
-      user: { role: Role.USER } as any,
+      user: { role: Role.USER } as User,
     };
     res = {
       status: jest.fn().mockReturnThis(),
       json: jest.fn().mockReturnThis(),
-    } as any;
+    };
     next = jest.fn();
   });
 
   it('should call next if user has allowed role', () => {
-    req.user = { role: Role.ADMIN } as any;
+    req.user = { role: Role.ADMIN } as User;
     const middleware = verifyRole([Role.ADMIN]);
 
     middleware(req as Request, res as Response, next);
@@ -29,7 +29,7 @@ describe('verifyRole Middleware', () => {
   });
 
   it('should pass a 403 to the error handler if the role is not allowed', () => {
-    req.user = { role: Role.USER } as any;
+    req.user = { role: Role.USER } as User;
     const middleware = verifyRole([Role.ADMIN]);
 
     middleware(req as Request, res as Response, next);
@@ -41,7 +41,7 @@ describe('verifyRole Middleware', () => {
   });
 
   it('should pass a 401 to the error handler if user is missing', () => {
-    req.user = undefined as any;
+    delete req.user;
     const middleware = verifyRole([Role.ADMIN]);
 
     middleware(req as Request, res as Response, next);
@@ -56,7 +56,7 @@ describe('verifyRole Middleware', () => {
   });
 
   it('should allow multiple roles', () => {
-    req.user = { role: Role.USER } as any;
+    req.user = { role: Role.USER } as User;
     const middleware = verifyRole([Role.ADMIN, Role.USER]);
 
     middleware(req as Request, res as Response, next);

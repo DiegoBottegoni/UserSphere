@@ -116,3 +116,5 @@ export const setObjectStorage = (storage: ObjectStorage) => {
 };
 
 export const memoryObjectStorage = () => new MemoryObjectStorage();
+
+export const unconfiguredObjectStorage = () => new UnconfiguredObjectStorage();

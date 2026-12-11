@@ -78,11 +78,13 @@ describe('Socket Integration Tests', () => {
     };
 
     // Setup listener on Bob BEFORE sending
-    const receivePromise = new Promise<any>(resolve => {
-      bobSocket.on('message:new', msg => {
-        resolve(msg);
-      });
-    });
+    const receivePromise = new Promise<{ id: string; content: string; senderId: string }>(
+      resolve => {
+        bobSocket.on('message:new', msg => {
+          resolve(msg);
+        });
+      }
+    );
 
     aliceSocket.emit('message:send', messageData);
 
@@ -93,7 +95,7 @@ describe('Socket Integration Tests', () => {
     expect(receivedMsg.senderId).toBe(aliceId);
 
     // 5. Send Read Receipt Bob -> Alice
-    const readPromise = new Promise<any>(resolve => {
+    const readPromise = new Promise<{ id: string; content: string; senderId: string }>(resolve => {
       aliceSocket.on('message:read', msg => {
         resolve(msg);
       });

@@ -71,20 +71,6 @@ export const setupSocket = (io: Server) => {
     const userId = socket.data.userId as string;
     connectedUsers.set(userId, socket.id);
 
-    try {
-      await userRepository.update(userId, {
-        isOnline: true,
-        lastSeenAt: new Date(),
-      });
-      await notifyContacts(io, userId, 'user:online');
-    } catch (err) {
-      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') {
-        socket.disconnect();
-        return;
-      }
-      console.error('Registration error:', err);
-    }
-
     socket.on('message:send', async (payload: unknown) => {
       const parsed = socketMessage.safeParse(payload);
       if (!parsed.success) return;
@@ -164,5 +150,20 @@ export const setupSocket = (io: Server) => {
         }
       }
     });
+
+    // Listeners go first: events a client emits while this runs would be lost.
+    try {
+      await userRepository.update(userId, {
+        isOnline: true,
+        lastSeenAt: new Date(),
+      });
+      await notifyContacts(io, userId, 'user:online');
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') {
+        socket.disconnect();
+        return;
+      }
+      console.error('Registration error:', err);
+    }
   });
 };

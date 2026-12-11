@@ -1,14 +1,5 @@
 import request from 'supertest';
-import { app } from '@/server';
-
-const register = async (email: string) => {
-  const agent = request.agent(app);
-  const response = await agent
-    .post('/api/v1/auth/register')
-    .send({ name: 'Ada', email, password: 'unaClave123' })
-    .expect(201);
-  return { agent, id: response.body.user.id as string };
-};
+import { app, registerPerson as register } from '../../helpers/testServer';
 
 const expectError = (body: unknown, code: string) => {
   expect(body).toEqual({ error: { code, message: expect.any(String) } });

@@ -29,8 +29,7 @@ describe('post photos', () => {
     bobId = bob.id;
   });
 
-  const publish = () =>
-    createPost(aliceId, { name: 'Luna', description: 'Gata que busca casa' });
+  const publish = () => createPost(aliceId, { name: 'Luna', description: 'Gata que busca casa' });
 
   it('stores up to three photos and keeps one primary', async () => {
     const post = await publish();
@@ -48,7 +47,9 @@ describe('post photos', () => {
     const stored = await readPostImage(post.id, primary!.id);
     expect(stored.contentType).toBe('image/png');
 
-    await expect(addPostImages(post.id, aliceId, [jpeg], null)).rejects.toBeInstanceOf(BadRequestError);
+    await expect(addPostImages(post.id, aliceId, [jpeg], null)).rejects.toBeInstanceOf(
+      BadRequestError
+    );
   });
 
   it('rejects a file that is not a photo and a photo from someone else', async () => {
@@ -56,7 +57,9 @@ describe('post photos', () => {
     await expect(addPostImages(post.id, aliceId, [Buffer.from('hola')], null)).rejects.toThrow(
       'Photos must be JPEG, PNG, or WebP'
     );
-    await expect(addPostImages(post.id, bobId, [jpeg], null)).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(addPostImages(post.id, bobId, [jpeg], null)).rejects.toBeInstanceOf(
+      ForbiddenError
+    );
   });
 
   it('promotes another photo when the primary one is removed', async () => {

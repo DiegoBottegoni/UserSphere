@@ -8,8 +8,10 @@ import { NotFoundError } from '@/infrastructure/errors/NotFoundError';
 import { ServiceUnavailableError } from '@/infrastructure/errors/ServiceUnavailableError';
 import { UnauthorizedError } from '@/infrastructure/errors/UnauthorizedError';
 
-const createMockRes = (): any => {
-  const res: any = {};
+type MockRes = { status: jest.Mock; json: jest.Mock };
+
+const createMockRes = (): MockRes => {
+  const res = {} as MockRes;
   res.status = jest.fn(() => res);
   res.json = jest.fn(() => res);
   return res;
@@ -17,7 +19,7 @@ const createMockRes = (): any => {
 
 describe('errorHandler Middleware', () => {
   const req = { method: 'GET', originalUrl: '/api/v1/test', path: '/api/v1/test' } as Request;
-  let res: any;
+  let res: MockRes;
   let next: NextFunction;
 
   beforeEach(() => {
@@ -26,7 +28,7 @@ describe('errorHandler Middleware', () => {
     (console.error as jest.Mock).mockClear();
   });
 
-  const handle = (error: unknown) => errorHandler(error, req, res as Response, next);
+  const handle = (error: unknown) => errorHandler(error, req, res as unknown as Response, next);
 
   it.each([
     [new BadRequestError('Invalid type'), 400, 'BAD_REQUEST', 'Invalid type'],
@@ -111,7 +113,7 @@ describe('errorHandler Middleware', () => {
   });
 
   it('turns an unknown route into a not found error', () => {
-    notFound(req, res as Response, next);
+    notFound(req, res as unknown as Response, next);
 
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({ statusCode: 404, message: 'Route not found: GET /api/v1/test' })
