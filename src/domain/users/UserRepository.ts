@@ -25,4 +25,6 @@ export interface UserRepository {
   ): Promise<User>;
   delete(id: string): Promise<void>;
   searchByNameOrEmail(query: string, viewer: Member): Promise<User[]>;
+  /** Which of these ids belong to people in the same world as `person`. */
+  idsVisibleTo(person: Member, ids: string[]): Promise<string[]>;
 }

@@ -50,6 +50,15 @@ export class UserRepositoryPrisma implements UserRepository {
     await prisma.user.delete({ where: { id } });
   }
 
+  async idsVisibleTo(person: Member, ids: string[]): Promise<string[]> {
+    if (ids.length === 0) return [];
+    const rows = await prisma.user.findMany({
+      where: { AND: [{ id: { in: ids } }, visibleTo(person)] },
+      select: { id: true },
+    });
+    return rows.map(row => row.id);
+  }
+
   async searchByNameOrEmail(query: string, viewer: Member): Promise<User[]> {
     return prisma.user.findMany({
       where: {

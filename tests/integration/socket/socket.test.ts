@@ -1,6 +1,7 @@
 import { io as Client, Socket } from 'socket.io-client';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
+import { Role } from '@prisma/client';
 import { server } from '@/server';
 import { createUser } from '@/features/users/userService';
 import { prisma } from '@/infrastructure/prisma/client';
@@ -131,6 +132,49 @@ describe('Socket Integration Tests', () => {
 
     const sent = await prisma.message.count({ where: { senderId: carol.id } });
     expect(sent).toBe(0);
+  });
+
+  test('profile changes only reach people in the same world', async () => {
+    const ada = await createUser({ name: 'Ada', email: 'ada@test.com', password: 'password123' });
+    const bob = await createUser({ name: 'Bob', email: 'bob@test.com', password: 'password123' });
+    const guest = await prisma.user.create({
+      data: {
+        name: 'Invitado',
+        email: 'invitado@guest.invalid',
+        role: Role.GUEST,
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+
+    const connect = async (userId: string) => {
+      const socket = Client(serverUrl, {
+        extraHeaders: { Cookie: sessionCookie(userId) },
+        reconnection: false,
+      });
+      await new Promise<void>(resolve => socket.on('connect', () => resolve()));
+      const updates: { id: string }[] = [];
+      socket.on('user:updated', update => updates.push(update));
+      return { socket, updates };
+    };
+    const bobSide = await connect(bob.id);
+    const guestSide = await connect(guest.id);
+
+    await request(server)
+      .put(`/api/v1/users/${ada.id}`)
+      .set('Cookie', sessionCookie(ada.id))
+      .send({ name: 'Ada Lovelace' })
+      .expect(200);
+    await request(server)
+      .put(`/api/v1/users/${guest.id}`)
+      .set('Cookie', sessionCookie(guest.id))
+      .send({ name: 'Diego' })
+      .expect(200);
+    await new Promise(resolve => setTimeout(resolve, 200));
+    bobSide.socket.close();
+    guestSide.socket.close();
+
+    expect(bobSide.updates.map(update => update.id)).toEqual([ada.id]);
+    expect(guestSide.updates).toEqual([]);
   });
 
   test('rejects a socket without a session cookie', async () => {

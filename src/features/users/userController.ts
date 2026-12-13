@@ -12,6 +12,7 @@ import { ForbiddenError } from '@/infrastructure/errors/ForbiddenError';
 import { io } from '@/server';
 import { connectedUsers } from '@/infrastructure/socket/connectedUsers';
 import { clearCookieOptions } from '@/infrastructure/auth/cookies';
+import { audienceOf } from '@/features/users/audienceService';
 
 export const getUser = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -48,11 +49,12 @@ export const updateExistingUser = async (req: Request, res: Response, next: Next
     const data: UpdateUserDTO = req.body;
     const updatedUser = await updateUser(id, data);
 
-    // 🔥 Emitir evento solo a usuarios conectados
     const { isOnline: _presence, ...visibleUser } = updatedUser;
-    connectedUsers.forEach((socketId, userId) => {
-      if (userId !== id) io.to(socketId).emit('user:updated', visibleUser);
-    });
+    const audience = await audienceOf(req.user!, [...connectedUsers.keys()]);
+    for (const userId of audience) {
+      const socketId = connectedUsers.get(userId);
+      if (socketId) io.to(socketId).emit('user:updated', visibleUser);
+    }
 
     return res.json(updatedUser);
   } catch (err) {

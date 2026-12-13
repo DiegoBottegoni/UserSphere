@@ -1,5 +1,5 @@
 import { User } from '@prisma/client';
-import { canSee } from '@/domain/users/audience';
+import { canSee, Member } from '@/domain/users/audience';
 import { UserRepositoryPrisma } from '@/infrastructure/users/UserRepositoryPrisma';
 import { NotFoundError } from '@/infrastructure/errors/NotFoundError';
 import { UnauthorizedError } from '@/infrastructure/errors/UnauthorizedError';
@@ -21,3 +21,10 @@ export const reachablePerson = async (viewerId: string, otherId: string) => {
   if (!other || !canSee(viewer, other)) throw new NotFoundError('User not found');
   return { viewer, other };
 };
+
+/** The people among `ids` who are allowed to see `person`. */
+export const audienceOf = (person: Member, ids: string[]) =>
+  userRepository.idsVisibleTo(
+    person,
+    ids.filter(id => id !== person.id)
+  );

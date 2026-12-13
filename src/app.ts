@@ -3,11 +3,8 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import path from 'path';
 
-import authRoutes from '@/features/auth/authRoutes';
-import userRoutes from '@/features/users/userRoutes';
-import friendshipRoutes from '@/features/friendships/friendshipRoutes';
-import messageRoutes from '@/features/messages/messageRoutes';
-import postRoutes from '@/features/posts/postRoutes';
+import { apiRoutes } from '@/routes';
+import { openApiDocument } from '@/docs/openapi';
 
 import { errorHandler, notFound } from '@/infrastructure/middleware/errorHandler';
 
@@ -28,17 +25,13 @@ export const createApp = () => {
   app.use(express.json());
   app.use(cookieParser());
 
-  app.use('/api/v1/auth', authRoutes);
-  app.use('/api/v1/users', userRoutes);
-  app.use('/api/v1/friendships', friendshipRoutes);
-  app.use('/api/v1/messages', messageRoutes);
-  app.use('/api/v1/posts', postRoutes);
+  for (const [prefix, router] of apiRoutes) app.use(prefix, router);
 
-  app.use('/docs', express.static(path.join(__dirname, '../docs')));
-
-  app.get('/', (_req, res) => {
-    res.sendFile(path.join(__dirname, '../docs/api-docs.html'));
+  app.get('/docs/openapi.json', (_req, res) => {
+    res.json(openApiDocument);
   });
+  app.use('/docs', express.static(path.join(__dirname, '../docs')));
+  app.get('/', (_req, res) => res.redirect('/docs'));
 
   app.use(notFound);
   app.use(errorHandler);

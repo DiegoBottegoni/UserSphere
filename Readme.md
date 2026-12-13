@@ -77,7 +77,9 @@ npm run seed:demo
 
 En un deploy ya compilado es `node dist/features/demo/seedDemo.cli.js`. Sin almacenamiento configurado, la demo se carga sin fotos. `DEMO_REPLY_DELAY_MS` cambia la demora de las respuestas (1500 por defecto).
 
-`http://localhost:3000/` sirve el mapa de rutas. Las rutas de ese archivo incluyen el prefijo `/api/v1`.
+La documentación está en `http://localhost:3000/docs`: cada ruta con su body, sus respuestas y sus errores, más la sesión y los eventos del socket. Se puede probar cada ruta desde ahí. La especificación OpenAPI está en `/docs/openapi.json`.
+
+Cada feature documenta sus rutas en su archivo `*Docs.ts`, al lado de las rutas. Los bodies, params y query salen de los mismos schemas de Zod que validan. Un test falla si una ruta no está documentada, si se documenta una que no existe, o si una respuesta trae campos distintos de los documentados.
 
 Google está en el código y queda afuera de este recorrido. Las variables están comentadas en `.env.example`.
 
