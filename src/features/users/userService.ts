@@ -4,6 +4,10 @@ import { UserResponseDTO, CreateUserDTO, UpdateUserDTO } from '@/domain/users/dt
 import bcrypt from 'bcryptjs';
 import { revokeAllSessions } from '@/infrastructure/auth/refreshSession';
 import { NotFoundError } from '@/infrastructure/errors/NotFoundError';
+import { ForbiddenError } from '@/infrastructure/errors/ForbiddenError';
+import { canSee, isGuest } from '@/domain/users/audience';
+import { loadViewer } from '@/features/users/audienceService';
+import { deletePhotosOf } from '@/features/posts/postImageService';
 
 const userRepository = new UserRepositoryPrisma();
 const friendshipRepository = new FriendshipRepositoryPrisma();
@@ -16,6 +20,9 @@ const canSeePresence = async (viewerId: string | undefined, userId: string) => {
 export const getUserById = async (id: string, viewerId?: string): Promise<UserResponseDTO> => {
   const user = await userRepository.findById(id);
   if (!user) throw new NotFoundError('User not found');
+  if (viewerId && !canSee(await loadViewer(viewerId), user)) {
+    throw new NotFoundError('User not found');
+  }
   const showPresence = await canSeePresence(viewerId, id);
 
   return {
@@ -71,6 +78,11 @@ export const createUser = async (data: CreateUserDTO): Promise<UserResponseDTO> 
 
 export const updateUser = async (id: string, data: UpdateUserDTO): Promise<UserResponseDTO> => {
   const { name, email, password } = data;
+  const current = await userRepository.findById(id);
+  if (!current) throw new NotFoundError('User not found');
+  if (isGuest(current) && (email !== undefined || password !== undefined)) {
+    throw new ForbiddenError('A guest can only change their name');
+  }
   const updateData: { name?: string; email?: string; passwordHash?: string } = {};
 
   if (name !== undefined) updateData.name = name;
@@ -100,11 +112,12 @@ export const updateUser = async (id: string, data: UpdateUserDTO): Promise<UserR
 };
 
 export const deleteUser = async (id: string): Promise<void> => {
+  await deletePhotosOf([id]);
   await userRepository.delete(id);
 };
 
-export const searchUsers = async (query: string): Promise<UserResponseDTO[]> => {
-  const users = await userRepository.searchByNameOrEmail(query);
+export const searchUsers = async (query: string, viewerId: string): Promise<UserResponseDTO[]> => {
+  const users = await userRepository.searchByNameOrEmail(query, await loadViewer(viewerId));
   return users.map(user => ({
     id: user.id,
     name: user.name,

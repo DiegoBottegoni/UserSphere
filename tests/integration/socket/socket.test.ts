@@ -1,7 +1,9 @@
 import { io as Client, Socket } from 'socket.io-client';
 import jwt from 'jsonwebtoken';
+import request from 'supertest';
 import { server } from '@/server';
 import { createUser } from '@/features/users/userService';
+import { prisma } from '@/infrastructure/prisma/client';
 
 const sessionCookie = (userId: string) => {
   const token = jwt.sign({ id: userId }, process.env.JWT_ACCESS_SECRET!, { expiresIn: '15m' });
@@ -71,11 +73,6 @@ describe('Socket Integration Tests', () => {
     });
 
     const messageContent = 'Hello Bob from test!';
-    const messageData = {
-      senderId: bobId,
-      receiverId: bobId,
-      content: messageContent,
-    };
 
     // Setup listener on Bob BEFORE sending
     const receivePromise = new Promise<{ id: string; content: string; senderId: string }>(
@@ -86,7 +83,11 @@ describe('Socket Integration Tests', () => {
       }
     );
 
-    aliceSocket.emit('message:send', messageData);
+    await request(server)
+      .post('/api/v1/messages')
+      .set('Cookie', sessionCookie(aliceId))
+      .send({ receiverId: bobId, content: messageContent })
+      .expect(201);
 
     const receivedMsg = await receivePromise;
 
@@ -106,6 +107,31 @@ describe('Socket Integration Tests', () => {
     const readMsg = await readPromise;
     expect(readMsg.id).toBe(receivedMsg.id);
   }, 10000);
+
+  test('ignores the old message:send event: messages go through REST', async () => {
+    const carol = await createUser({
+      name: 'Carol',
+      email: 'carol@test.com',
+      password: 'password123',
+    });
+    const dave = await createUser({
+      name: 'Dave',
+      email: 'dave@test.com',
+      password: 'password123',
+    });
+    const socket = Client(serverUrl, {
+      extraHeaders: { Cookie: sessionCookie(carol.id) },
+      reconnection: false,
+    });
+    await new Promise<void>(resolve => socket.on('connect', () => resolve()));
+
+    socket.emit('message:send', { receiverId: dave.id, content: 'por atrás' });
+    await new Promise(resolve => setTimeout(resolve, 200));
+    socket.close();
+
+    const sent = await prisma.message.count({ where: { senderId: carol.id } });
+    expect(sent).toBe(0);
+  });
 
   test('rejects a socket without a session cookie', async () => {
     const anonymous = Client(serverUrl, { reconnection: false });

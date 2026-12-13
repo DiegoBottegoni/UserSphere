@@ -84,7 +84,7 @@ export const removeUser = async (req: Request, res: Response, next: NextFunction
 
 export const searchUsers = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const users = await searchUsersService(String(req.query.q).trim());
+    const users = await searchUsersService(String(req.query.q).trim(), req.user!.id);
     return res.json(users);
   } catch (err) {
     next(err);

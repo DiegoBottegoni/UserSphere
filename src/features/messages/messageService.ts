@@ -2,10 +2,12 @@ import { MessageRepositoryPrisma } from '@/infrastructure/messages/MessageReposi
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
 import { ForbiddenError } from '@/infrastructure/errors/ForbiddenError';
 import { NotFoundError } from '@/infrastructure/errors/NotFoundError';
+import { reachablePerson } from '@/features/users/audienceService';
 
 const messageRepo = new MessageRepositoryPrisma();
 
 export const sendMessage = async (senderId: string, receiverId: string, content: string) => {
+  await reachablePerson(senderId, receiverId);
   return await messageRepo.sendMessage(senderId, receiverId, content);
 };
 

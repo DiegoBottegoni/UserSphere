@@ -3,6 +3,7 @@ import { FriendshipRepositoryPrisma } from '@/infrastructure/friendships/Friends
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
 import { ForbiddenError } from '@/infrastructure/errors/ForbiddenError';
 import { NotFoundError } from '@/infrastructure/errors/NotFoundError';
+import { reachablePerson } from '@/features/users/audienceService';
 
 const friendshipRepository = new FriendshipRepositoryPrisma();
 
@@ -16,6 +17,7 @@ export const sendRequest = async (requesterId: string, receiverId: string) => {
   if (requesterId === receiverId) {
     throw new BadRequestError('You cannot send a friendship request to yourself.');
   }
+  await reachablePerson(requesterId, receiverId);
   return friendshipRepository.sendRequest(requesterId, receiverId);
 };
 

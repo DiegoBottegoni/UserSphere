@@ -4,6 +4,8 @@ import { io } from '@/server';
 import { connectedUsers } from '@/infrastructure/socket/connectedUsers';
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
 import { UnauthorizedError } from '@/infrastructure/errors/UnauthorizedError';
+import { isGuest } from '@/domain/users/audience';
+import { scheduleDemoAccept } from '@/features/demo/demoReplies';
 
 const actorId = (req: Request) => {
   if (!req.user) throw new UnauthorizedError('Unauthorized');
@@ -30,6 +32,8 @@ export const sendRequest = async (req: Request, res: Response, next: NextFunctio
 
     const senderSocket = connectedUsers.get(userId);
     if (senderSocket) io.to(senderSocket).emit('friend:request:sent', friendship);
+
+    if (isGuest(req.user!)) scheduleDemoAccept(io, friendship);
 
     return res.status(201).json(friendship);
   } catch (error) {

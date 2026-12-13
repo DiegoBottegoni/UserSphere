@@ -14,6 +14,9 @@ import { errorHandler, notFound } from '@/infrastructure/middleware/errorHandler
 export const createApp = () => {
   const app = express();
 
+  // Render sits in front as one proxy; without this every visitor shares its IP.
+  app.set('trust proxy', 1);
+
   app.use(
     cors({
       origin: process.env.CLIENT_URL || 'http://localhost:5173',

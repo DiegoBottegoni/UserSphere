@@ -26,5 +26,6 @@ Leen `prisma/.env.test`. Esa base tiene que ser `usersphere_test`. Antes de cada
   - `uploads`: límites de fotos y almacenamiento sin configurar.
   - `validation`: datos inválidos por ruta, con el detalle por campo.
   - `errorContract`: la forma `{ error: { code, message, details? } }`.
+  - `guest`: el modo invitado. Los dos mundos sin cruzarse, los límites, las respuestas de la demo, el vencimiento con su purga y el seed que se puede repetir.
 
 `helpers/testServer.ts` tiene `registerPerson`, que registra a alguien y devuelve un agente que guarda sus cookies.

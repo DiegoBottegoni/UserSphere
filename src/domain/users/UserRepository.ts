@@ -1,5 +1,6 @@
 import { User } from '@prisma/client';
 import { UpdateUserDTO } from './dto';
+import { Member } from './audience';
 
 export interface UserRepository {
   findById(id: string): Promise<User | null>;
@@ -23,5 +24,5 @@ export interface UserRepository {
     }
   ): Promise<User>;
   delete(id: string): Promise<void>;
-  searchByNameOrEmail(query: string): Promise<User[]>;
+  searchByNameOrEmail(query: string, viewer: Member): Promise<User[]>;
 }

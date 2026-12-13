@@ -6,6 +6,8 @@ import { ForbiddenError } from '@/infrastructure/errors/ForbiddenError';
 import { getObjectStorage } from '@/infrastructure/storage/objectStorage';
 import { PostRepositoryPrisma } from '@/infrastructure/posts/PostRepositoryPrisma';
 import { toPostResponseDTO } from '@/domain/posts/mapper/toPostResponseDTO';
+import { visibleTo } from '@/infrastructure/users/audienceFilter';
+import { loadViewer } from '@/features/users/audienceService';
 
 const postRepository = new PostRepositoryPrisma();
 
@@ -144,11 +146,25 @@ export const makePostImagePrimary = async (postId: string, actorId: string, imag
   return reload(postId);
 };
 
-export const readPostImage = async (postId: string, imageId: string) => {
-  const image = await prisma.postImage.findFirst({ where: { id: imageId, postId } });
+export const readPostImage = async (postId: string, imageId: string, viewerId: string) => {
+  const viewer = await loadViewer(viewerId);
+  const image = await prisma.postImage.findFirst({
+    where: { id: imageId, postId, post: { publisher: visibleTo(viewer) } },
+  });
   if (!image) throw new NotFoundError('Photo not found');
 
   const stored = await getObjectStorage().get(image.storageKey);
   if (!stored) throw new NotFoundError('Photo not found');
   return stored;
+};
+
+/** Deletes the stored files behind every photo of these people. The rows go with the cascade. */
+export const deletePhotosOf = async (publisherIds: string[]) => {
+  if (publisherIds.length === 0) return;
+  const images = await prisma.postImage.findMany({
+    where: { post: { publisherId: { in: publisherIds } } },
+    select: { storageKey: true },
+  });
+  const storage = getObjectStorage();
+  await Promise.all(images.map(image => storage.delete(image.storageKey).catch(() => undefined)));
 };

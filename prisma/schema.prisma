@@ -26,6 +26,8 @@ model User {
   updatedAt        DateTime  @default(now()) @updatedAt
   profileUpdatedAt DateTime?
   role             Role      @default(USER)
+  isDemo           Boolean   @default(false)
+  expiresAt        DateTime?
 
   friendshipsSent     Friendship[] @relation("requester")
   friendshipsReceived Friendship[] @relation("receiver")
@@ -35,6 +37,8 @@ model User {
   conversationClears  ConversationClear[]
   refreshSessions     RefreshSession[]
   loginLock           LoginLock?
+
+  @@index([role, expiresAt])
 }
 
 model RefreshSession {
@@ -97,6 +101,7 @@ enum MessageStatus {
 enum Role {
   USER
   ADMIN
+  GUEST
 }
 
 model Post {

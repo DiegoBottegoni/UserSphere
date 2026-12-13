@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { UserRepositoryPrisma } from '@/infrastructure/users/UserRepositoryPrisma';
 import { touchSession } from '@/infrastructure/auth/refreshSession';
 import { UnauthorizedError } from '@/infrastructure/errors/UnauthorizedError';
+import { hasExpired } from '@/domain/users/audience';
 
 const JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET!;
 const repo = new UserRepositoryPrisma();
@@ -26,6 +27,7 @@ export const verifyUserSession = async (req: Request, _res: Response, next: Next
 
     const user = await repo.findById(decoded.id);
     if (!user) throw new UnauthorizedError('User no longer exists');
+    if (hasExpired(user)) throw new UnauthorizedError('Guest session expired');
 
     req.user = user;
     return next();

@@ -53,7 +53,29 @@ curl -i -X POST http://localhost:3000/api/v1/auth/login \
 
 La sesión viaja en las cookies `accessToken` (15 minutos) y `refreshToken` (7 días). Son `httpOnly`. En local, `sameSite` es `lax` y `secure` es `false`, porque el sitio es HTTP. `POST /api/v1/auth/refresh` renueva la corta. `GET /api/v1/auth/me` devuelve la sesión. `POST /api/v1/auth/logout` la cierra.
 
-Con sesión: publicaciones en `/api/v1/posts`, contactos en `/api/v1/friendships` y mensajes en `/api/v1/messages`. El socket escucha en el mismo puerto y usa la cookie `accessToken`.
+Con sesión: publicaciones en `/api/v1/posts`, contactos en `/api/v1/friendships` y mensajes en `/api/v1/messages`. El socket escucha en el mismo puerto y usa la cookie `accessToken`. Los mensajes se mandan por REST. El socket avisa: mensaje nuevo, leído, pedidos de contacto y quién está en línea.
+
+## Modo invitado
+
+`POST /api/v1/auth/guest` abre una visita de 24 horas sin registrarse. Devuelve las mismas cookies que el login, y `user.role` vale `GUEST`.
+
+El invitado vive en un mundo aparte. Ve tres personas de demo y sus publicaciones, y nada de la gente registrada. La gente registrada tampoco lo ve a él ni a la demo. Lo que no se puede ver responde 404, igual que si no existiera.
+
+Al entrar ya tiene una publicación propia (Luna) para editar, un contacto (Refugio Huellitas) con un mensaje de bienvenida y un pedido de contacto pendiente. Si escribe a una persona de la demo, le responde a los segundos. Si le manda un pedido de contacto, lo acepta.
+
+Límites: hasta 3 publicaciones, puede cambiar el nombre pero no el email ni la clave, 5 visitas por IP por hora y 100 invitados activos a la vez. Cuando vence, la sesión responde 401. Los invitados vencidos se borran, con sus fotos, cada vez que entra uno nuevo.
+
+Las dos entradas conviven en el mismo deploy y la misma base: registrarse sigue igual, y el invitado es una opción más. La demo son filas comunes marcadas con `isDemo`, que las consultas separan.
+
+La API prepara la demo sola al arrancar: crea o actualiza las personas y sus publicaciones, y sube solo las fotos que falten. Si algo falla, lo registra en el log, el modo invitado queda apagado (responde 503) y el resto de la API sigue funcionando.
+
+Las fotos salen de `prisma/demo/photos/` y son ilustraciones de ejemplo. Para cambiarlas por fotos reales, se reemplazan los archivos con el mismo nombre y se fuerza la subida:
+
+```bash
+npm run seed:demo
+```
+
+En un deploy ya compilado es `node dist/features/demo/seedDemo.cli.js`. Sin almacenamiento configurado, la demo se carga sin fotos. `DEMO_REPLY_DELAY_MS` cambia la demora de las respuestas (1500 por defecto).
 
 `http://localhost:3000/` sirve el mapa de rutas. Las rutas de ese archivo incluyen el prefijo `/api/v1`.
 

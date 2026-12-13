@@ -11,6 +11,7 @@ import { toAuthUserDTO } from '@/domain/auth/mapper/toAuthUserDTO';
 import { accessCookie, clearCookieOptions, refreshCookie } from '@/infrastructure/auth/cookies';
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
 import { UnauthorizedError } from '@/infrastructure/errors/UnauthorizedError';
+import { startGuestVisit } from '@/features/demo/guestService';
 
 export const register = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -37,6 +38,19 @@ export const login = async (req: Request, res: Response, next: NextFunction) => 
     res.cookie('refreshToken', refreshToken, refreshCookie());
 
     res.json({ user });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const guest = async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { user, accessToken, refreshToken } = await startGuestVisit();
+
+    res.cookie('accessToken', accessToken, accessCookie());
+    res.cookie('refreshToken', refreshToken, refreshCookie());
+
+    res.status(201).json({ user });
   } catch (err) {
     next(err);
   }

@@ -37,8 +37,7 @@ export const publishPost = async (req: Request, res: Response, next: NextFunctio
 
 export const getSeekingPosts = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    actorId(req);
-    const posts = await postService.listSeekingPosts();
+    const posts = await postService.listSeekingPosts(actorId(req));
     return res.status(200).json(posts);
   } catch (error) {
     return next(error);
@@ -57,9 +56,8 @@ export const getMyPosts = async (req: Request, res: Response, next: NextFunction
 
 export const getOnePost = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    actorId(req);
-    const id = postId(req);
-    const post = await postService.getPost(id);
+    const userId = actorId(req);
+    const post = await postService.getPost(postId(req), userId);
     return res.status(200).json(post);
   } catch (error) {
     return next(error);
@@ -152,9 +150,8 @@ export const makePostImagePrimary = async (req: Request, res: Response, next: Ne
 
 export const readPostImage = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    actorId(req);
-    const id = postId(req);
-    const photo = await postImageService.readPostImage(id, imageId(req));
+    const userId = actorId(req);
+    const photo = await postImageService.readPostImage(postId(req), imageId(req), userId);
     res.setHeader('Content-Type', photo.contentType);
     res.setHeader('Cache-Control', 'private, max-age=3600');
     return res.status(200).send(photo.body);

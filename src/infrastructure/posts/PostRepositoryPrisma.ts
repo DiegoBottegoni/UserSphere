@@ -1,6 +1,8 @@
 import { PostStatus } from '@prisma/client';
 import { prisma } from '@/infrastructure/prisma/client';
 import { NewPost, PostRepository, PostWithPublisher } from '@/domain/posts/PostRepository';
+import { Member } from '@/domain/users/audience';
+import { visibleTo } from '@/infrastructure/users/audienceFilter';
 
 const includePublisher = {
   publisher: {
@@ -26,9 +28,12 @@ export class PostRepositoryPrisma implements PostRepository {
     });
   }
 
-  async findSeeking(): Promise<PostWithPublisher[]> {
+  async findSeeking(viewer: Member): Promise<PostWithPublisher[]> {
     return prisma.post.findMany({
-      where: { status: { in: [PostStatus.EN_BUSQUEDA, PostStatus.RESERVADO] } },
+      where: {
+        status: { in: [PostStatus.EN_BUSQUEDA, PostStatus.RESERVADO] },
+        publisher: visibleTo(viewer),
+      },
       include: includePublisher,
       orderBy: { createdAt: 'desc' },
     });
@@ -47,6 +52,17 @@ export class PostRepositoryPrisma implements PostRepository {
       where: { id },
       include: includePublisher,
     });
+  }
+
+  async findVisibleById(id: string, viewer: Member): Promise<PostWithPublisher | null> {
+    return prisma.post.findFirst({
+      where: { id, publisher: visibleTo(viewer) },
+      include: includePublisher,
+    });
+  }
+
+  async countByPublisher(publisherId: string): Promise<number> {
+    return prisma.post.count({ where: { publisherId } });
   }
 
   async update(id: string, post: NewPost): Promise<PostWithPublisher> {

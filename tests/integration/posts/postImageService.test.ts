@@ -44,7 +44,7 @@ describe('post photos', () => {
     expect(withSecond.images[2]?.isPrimary).toBe(true);
 
     const primary = withSecond.images.find(image => image.isPrimary);
-    const stored = await readPostImage(post.id, primary!.id);
+    const stored = await readPostImage(post.id, primary!.id, aliceId);
     expect(stored.contentType).toBe('image/png');
 
     await expect(addPostImages(post.id, aliceId, [jpeg], null)).rejects.toBeInstanceOf(
