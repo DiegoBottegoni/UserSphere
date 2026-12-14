@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only -r tsconfig-paths/register src/server.ts",
     "build": "tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json",
+    "build:deploy": "prisma generate && prisma migrate deploy && npm run build",
     "start": "node dist/server.js",
     "seed:demo": "ts-node src/features/demo/seedDemo.cli.ts",
     "test": "jest --runInBand",

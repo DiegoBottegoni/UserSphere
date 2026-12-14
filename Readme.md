@@ -96,3 +96,13 @@ npm test
 ```
 
 La salida de `migrate deploy` tiene que decir `usersphere_test`. Si dice `usersphere`, las migraciones fueron a la base de desarrollo.
+
+## Deploy
+
+La API corre en Render y el front en Vercel. En Render:
+
+- Build Command: `npm ci --include=dev && npm run build:deploy`. Hacen falta las dependencias de desarrollo: TypeScript y la CLI de Prisma.
+- Start Command: `npm start`.
+- Variables: `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `CLIENT_URL` con la URL del front, `COOKIE_SECURE=true` y las de almacenamiento de fotos.
+
+`build:deploy` aplica las migraciones pendientes antes de compilar. Si una falla, el deploy se corta y sigue corriendo la versión anterior. Mientras compila la versión nueva, la anterior ya corre contra la base migrada: cada migración tiene que agregar sin romper lo anterior. Renombrar o borrar una columna se hace en dos deploys.
