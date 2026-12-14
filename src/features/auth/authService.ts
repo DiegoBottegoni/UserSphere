@@ -19,6 +19,7 @@ import {
   revokePresentedSession,
   rotateSession,
 } from '@/infrastructure/auth/refreshSession';
+import { consumeLoginTicket, createLoginTicket } from '@/infrastructure/auth/loginTicket';
 import { hasExpired } from '@/domain/users/audience';
 
 const userRepository = new UserRepositoryPrisma();
@@ -138,9 +139,7 @@ export const getGoogleAuthURL = () => {
   });
 };
 
-export const loginWithGoogle = async (
-  code: string
-): Promise<{ user: AuthUserDTO; accessToken: string; refreshToken: string }> => {
+const acceptGoogleUser = async (code: string) => {
   try {
     const { tokens } = await googleClient.getToken(code);
     const ticket = await googleClient.verifyIdToken({
@@ -172,21 +171,43 @@ export const loginWithGoogle = async (
       });
     }
 
-    const updatedUser = await userRepository.update(user.id, {
+    return userRepository.update(user.id, {
       isOnline: true,
       lastLoginAt: new Date(),
       lastSeenAt: new Date(),
     });
-
-    const { accessToken, refreshToken } = await createSession(updatedUser.id);
-
-    return {
-      accessToken,
-      refreshToken,
-      user: toAuthUserDTO(updatedUser),
-    };
   } catch (error) {
     console.error('Google Auth Error:', error);
     throw new UnauthorizedError('Google authentication failed');
   }
+};
+
+export const loginWithGoogle = async (
+  code: string
+): Promise<{ user: AuthUserDTO; accessToken: string; refreshToken: string }> => {
+  const user = await acceptGoogleUser(code);
+  const { accessToken, refreshToken } = await createSession(user.id);
+
+  return {
+    accessToken,
+    refreshToken,
+    user: toAuthUserDTO(user),
+  };
+};
+
+/** Remembers the Google user. The front redeems the ticket and that response sets the cookies. */
+export const startGoogleTicket = async (code: string) => {
+  const user = await acceptGoogleUser(code);
+  return createLoginTicket(user.id);
+};
+
+export const redeemGoogleTicket = async (ticket: string) => {
+  const userId = await consumeLoginTicket(ticket);
+  if (!userId) throw new UnauthorizedError('Google sign in expired');
+
+  const user = await userRepository.findById(userId);
+  if (!user) throw new UnauthorizedError('Google sign in expired');
+
+  const { accessToken, refreshToken } = await createSession(user.id);
+  return { user: toAuthUserDTO(user), accessToken, refreshToken };
 };

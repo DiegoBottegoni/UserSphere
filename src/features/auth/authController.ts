@@ -5,11 +5,11 @@ import {
   logoutUser,
   refreshAccessToken,
   getGoogleAuthURL,
-  loginWithGoogle,
+  redeemGoogleTicket,
+  startGoogleTicket,
 } from './authService';
 import { toAuthUserDTO } from '@/domain/auth/mapper/toAuthUserDTO';
 import { accessCookie, clearCookieOptions, refreshCookie } from '@/infrastructure/auth/cookies';
-import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
 import { UnauthorizedError } from '@/infrastructure/errors/UnauthorizedError';
 import { startGuestVisit } from '@/features/demo/guestService';
 
@@ -94,21 +94,34 @@ export const googleLogin = (_req: Request, res: Response) => {
   res.redirect(url);
 };
 
-export const googleCallback = async (req: Request, res: Response, next: NextFunction) => {
+const frontUrl = () => (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '');
+
+export const googleCallback = async (req: Request, res: Response) => {
+  const front = frontUrl();
   try {
     const { code } = req.query;
+    if (typeof code !== 'string' || !code) {
+      res.redirect(`${front}/login?google=error`);
+      return;
+    }
 
-    if (!code) throw new BadRequestError('Authorization code missing');
+    // Cookies set on this redirect would be partitioned to the API site, and the
+    // front would never send them. The front redeems the ticket from its own page.
+    const ticket = await startGoogleTicket(code);
+    res.redirect(`${front}/login?ticket=${ticket}`);
+  } catch {
+    res.redirect(`${front}/login?google=error`);
+  }
+};
 
-    const { accessToken, refreshToken } = await loginWithGoogle(code as string);
+export const googleTicket = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { user, accessToken, refreshToken } = await redeemGoogleTicket(req.body.ticket);
 
     res.cookie('accessToken', accessToken, accessCookie());
     res.cookie('refreshToken', refreshToken, refreshCookie());
 
-    // Redirect to the frontend application
-    // Ideally this URL should be in environment variables (e.g. CLIENT_URL)
-    const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
-    res.redirect(clientUrl);
+    res.json({ user });
   } catch (err) {
     next(err);
   }
