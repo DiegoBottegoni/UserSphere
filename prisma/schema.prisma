@@ -36,6 +36,7 @@ model User {
   posts               Post[]
   conversationClears  ConversationClear[]
   refreshSessions     RefreshSession[]
+  loginTickets        LoginTicket[]
   loginLock           LoginLock?
 
   @@index([role, expiresAt])
@@ -52,6 +53,18 @@ model RefreshSession {
   createdAt  DateTime  @default(now())
 
   @@index([userId])
+}
+
+// One-time handoff from the Google callback to the front. The callback runs on the
+// API's site, and a partitioned cookie set there is not sent from the front.
+model LoginTicket {
+  id        String   @id @default(uuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
 }
 
 model LoginLock {
