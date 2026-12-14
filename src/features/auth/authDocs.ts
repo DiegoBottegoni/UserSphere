@@ -1,5 +1,5 @@
 import { operation, Paths, ref } from '@/docs/operation';
-import { loginBody, registerBody } from '@/features/auth/authSchemas';
+import { googleTicketBody, loginBody, registerBody } from '@/features/auth/authSchemas';
 
 const tag = 'Auth';
 const withCookies = 'Sets the `accessToken` and `refreshToken` cookies.';
@@ -84,9 +84,22 @@ export const authPaths: Paths = {
     get: operation({
       tag,
       summary: 'Finish the Google sign in',
-      description: `Google redirects here. ${withCookies} Then redirects to the front.`,
+      description:
+        'Google redirects here. Sends the browser back to the front with a one-time ticket. The cookies are set by the ticket exchange, from the front.',
       public: true,
-      responses: { 302: { description: 'Signed in; redirect to the front.' } },
+      responses: {
+        302: { description: 'Redirect to the front login, with a ticket or an error.' },
+      },
+    }),
+  },
+  '/api/v1/auth/google/ticket': {
+    post: operation({
+      tag,
+      summary: 'Exchange the Google ticket',
+      description: `${withCookies} The ticket works once and lasts two minutes.`,
+      public: true,
+      body: googleTicketBody,
+      responses: { 200: { description: 'Signed in.', schema: ref('Session') } },
       errors: [401],
     }),
   },

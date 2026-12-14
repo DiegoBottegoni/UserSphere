@@ -7,12 +7,13 @@ import {
   refresh,
   googleLogin,
   googleCallback,
+  googleTicket,
   guest,
 } from './authController';
 import { verifyUserSession } from '@/infrastructure/middleware/authMiddleware';
 import { validate } from '@/infrastructure/middleware/validate';
 import { rateLimit } from '@/infrastructure/middleware/rateLimit';
-import { loginBody, registerBody } from './authSchemas';
+import { googleTicketBody, loginBody, registerBody } from './authSchemas';
 
 const router = Router();
 
@@ -31,6 +32,7 @@ router.post(
 
 router.get('/google', googleLogin);
 router.get('/google/callback', googleCallback);
+router.post('/google/ticket', validate({ body: googleTicketBody }), googleTicket);
 
 router.get('/me', verifyUserSession, me);
 router.post('/logout', verifyUserSession, logout);
