@@ -46,7 +46,7 @@ describe('PostService Integration Tests', () => {
     expect(post.status).toBe('EN_BUSQUEDA');
     expect(post.publisher.name).toBe('Alice');
 
-    const listed = await listSeekingPosts();
+    const listed = await listSeekingPosts(bobId);
     expect(listed.some(item => item.id === post.id)).toBe(true);
   });
 
@@ -58,7 +58,7 @@ describe('PostService Integration Tests', () => {
     });
 
     expect(post.type).toBe('PERDIDO');
-    const listed = await listSeekingPosts();
+    const listed = await listSeekingPosts(bobId);
     expect(listed.some(item => item.id === post.id)).toBe(true);
   });
 
@@ -83,7 +83,7 @@ describe('PostService Integration Tests', () => {
     expect(post.size).toBe('MEDIANO');
     expect(post.lostAt).toBeNull();
     expect(post.marks).toBeNull();
-    expect((await getPost(post.id)).id).toBe(post.id);
+    expect((await getPost(post.id, bobId)).id).toBe(post.id);
   });
 
   it('keeps the lost date and collar, and drops neutered', async () => {
@@ -140,11 +140,11 @@ describe('PostService Integration Tests', () => {
 
     const reserved = await updatePostStatus(post.id, aliceId, { status: 'RESERVADO' });
     expect(reserved.status).toBe('RESERVADO');
-    expect((await listSeekingPosts()).some(item => item.id === post.id)).toBe(true);
+    expect((await listSeekingPosts(bobId)).some(item => item.id === post.id)).toBe(true);
 
     const adopted = await updatePostStatus(post.id, aliceId, { status: 'ADOPTADO' });
     expect(adopted.status).toBe('ADOPTADO');
-    expect((await listSeekingPosts()).some(item => item.id === post.id)).toBe(false);
+    expect((await listSeekingPosts(bobId)).some(item => item.id === post.id)).toBe(false);
   });
 
   it('refuses a status change from someone else', async () => {
@@ -232,6 +232,6 @@ describe('PostService Integration Tests', () => {
     await expect(
       updatePost(post.id, bobId, { name: 'Nube', description: 'Otra cosa' })
     ).rejects.toThrow(ForbiddenError);
-    expect((await getPost(post.id)).description).toBe('Busca casa');
+    expect((await getPost(post.id, bobId)).description).toBe('Busca casa');
   });
 });

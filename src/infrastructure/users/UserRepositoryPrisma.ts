@@ -2,6 +2,8 @@ import { prisma } from '@/infrastructure/prisma/client';
 import { UserRepository } from '@/domain/users/UserRepository';
 import { User } from '@prisma/client';
 import { UpdateUserDTO } from '@/domain/users/dto';
+import { Member } from '@/domain/users/audience';
+import { visibleTo } from '@/infrastructure/users/audienceFilter';
 
 export class UserRepositoryPrisma implements UserRepository {
   async findById(id: string): Promise<User | null> {
@@ -48,12 +50,26 @@ export class UserRepositoryPrisma implements UserRepository {
     await prisma.user.delete({ where: { id } });
   }
 
-  async searchByNameOrEmail(query: string): Promise<User[]> {
+  async idsVisibleTo(person: Member, ids: string[]): Promise<string[]> {
+    if (ids.length === 0) return [];
+    const rows = await prisma.user.findMany({
+      where: { AND: [{ id: { in: ids } }, visibleTo(person)] },
+      select: { id: true },
+    });
+    return rows.map(row => row.id);
+  }
+
+  async searchByNameOrEmail(query: string, viewer: Member): Promise<User[]> {
     return prisma.user.findMany({
       where: {
-        OR: [
-          { name: { contains: query, mode: 'insensitive' } },
-          { email: { contains: query, mode: 'insensitive' } },
+        AND: [
+          visibleTo(viewer),
+          {
+            OR: [
+              { name: { contains: query, mode: 'insensitive' } },
+              { email: { contains: query, mode: 'insensitive' } },
+            ],
+          },
         ],
       },
       take: 20, // Limit results to 20 users

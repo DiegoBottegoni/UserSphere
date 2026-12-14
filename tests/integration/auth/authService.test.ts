@@ -8,6 +8,7 @@ import { prisma } from '@/infrastructure/prisma/client';
 import { UnauthorizedError } from '@/infrastructure/errors/UnauthorizedError';
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
 import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
 
 describe('AuthService Integration Tests', () => {
   const testEmail = `auth-test-${Date.now()}@example.com`;
@@ -53,7 +54,7 @@ describe('AuthService Integration Tests', () => {
         data: {
           name: 'Login User',
           email: testEmail,
-          passwordHash: await import('bcryptjs').then(b => b.hash(testPassword, 10)),
+          passwordHash: await bcrypt.hash(testPassword, 10),
         },
       });
       createdUserId = user.id;
@@ -102,7 +103,7 @@ describe('AuthService Integration Tests', () => {
         data: {
           name: 'Refresh User',
           email: testEmail,
-          passwordHash: await import('bcryptjs').then(b => b.hash(testPassword, 10)),
+          passwordHash: await bcrypt.hash(testPassword, 10),
         },
       });
       createdUserId = user.id;

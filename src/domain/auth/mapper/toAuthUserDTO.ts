@@ -12,4 +12,6 @@ export const toAuthUserDTO = (user: User): AuthUserDTO => ({
   lastLoginAt: user.lastLoginAt,
   lastSeenAt: user.lastSeenAt,
   profileUpdatedAt: user.profileUpdatedAt,
+  role: user.role,
+  expiresAt: user.expiresAt,
 });

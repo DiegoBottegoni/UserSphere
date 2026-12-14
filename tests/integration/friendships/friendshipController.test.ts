@@ -1,4 +1,5 @@
-import { Request, Response } from 'express';
+import { User } from '@prisma/client';
+import { NextFunction, Request, Response } from 'express';
 import {
   sendRequest,
   acceptRequest,
@@ -25,16 +26,18 @@ jest.mock('@/infrastructure/socket/connectedUsers', () => ({
 describe('FriendshipController Unit Tests', () => {
   let req: Partial<Request>;
   let res: Partial<Response>;
+  let next: jest.MockedFunction<NextFunction>;
 
   beforeEach(() => {
     req = {
-      user: { id: 'user-1' } as any,
+      user: { id: 'user-1' } as User,
       params: {},
     };
     res = {
       status: jest.fn().mockReturnThis(),
       json: jest.fn(),
     };
+    next = jest.fn();
     jest.clearAllMocks();
   });
 
@@ -49,19 +52,19 @@ describe('FriendshipController Unit Tests', () => {
       };
       (friendshipService.sendRequest as jest.Mock).mockResolvedValue(mockFriendship);
 
-      await sendRequest(req as Request, res as Response);
+      await sendRequest(req as Request, res as Response, next);
 
       expect(friendshipService.sendRequest).toHaveBeenCalledWith('user-1', 'user-2');
       expect(res.status).toHaveBeenCalledWith(201);
       expect(res.json).toHaveBeenCalledWith(mockFriendship);
     });
 
-    it('should return 401 if user not authenticated', async () => {
+    it('should pass a 401 to the error handler if user is missing', async () => {
       delete req.user;
 
-      await sendRequest(req as Request, res as Response);
+      await sendRequest(req as Request, res as Response, next);
 
-      expect(res.status).toHaveBeenCalledWith(401);
+      expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 401 }));
     });
   });
 
@@ -76,7 +79,7 @@ describe('FriendshipController Unit Tests', () => {
       };
       (friendshipService.acceptRequest as jest.Mock).mockResolvedValue(mockFriendship);
 
-      await acceptRequest(req as Request, res as Response);
+      await acceptRequest(req as Request, res as Response, next);
 
       expect(friendshipService.acceptRequest).toHaveBeenCalledWith('friendship-1', 'user-1');
       expect(res.status).toHaveBeenCalledWith(200);
@@ -93,7 +96,7 @@ describe('FriendshipController Unit Tests', () => {
       };
       (friendshipService.rejectFriendRequest as jest.Mock).mockResolvedValue(mockResult);
 
-      await rejectFriendRequest(req as Request, res as Response);
+      await rejectFriendRequest(req as Request, res as Response, next);
 
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith({
@@ -113,7 +116,7 @@ describe('FriendshipController Unit Tests', () => {
       };
       (friendshipService.blockUser as jest.Mock).mockResolvedValue(mockFriendship);
 
-      await blockUser(req as Request, res as Response);
+      await blockUser(req as Request, res as Response, next);
 
       expect(res.status).toHaveBeenCalledWith(200);
     });
@@ -124,7 +127,7 @@ describe('FriendshipController Unit Tests', () => {
       const mockPending = [{ id: 'friendship-1', status: 'PENDING' }];
       (friendshipService.getPendingRequests as jest.Mock).mockResolvedValue(mockPending);
 
-      await getPendingRequests(req as Request, res as Response);
+      await getPendingRequests(req as Request, res as Response, next);
 
       expect(friendshipService.getPendingRequests).toHaveBeenCalledWith('user-1');
       expect(res.status).toHaveBeenCalledWith(200);
@@ -137,7 +140,7 @@ describe('FriendshipController Unit Tests', () => {
       const mockSent = [{ id: 'friendship-1', status: 'PENDING' }];
       (friendshipService.getSentRequests as jest.Mock).mockResolvedValue(mockSent);
 
-      await getSentRequests(req as Request, res as Response);
+      await getSentRequests(req as Request, res as Response, next);
 
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(mockSent);
@@ -149,7 +152,7 @@ describe('FriendshipController Unit Tests', () => {
       const mockFriends = [{ id: 'friendship-1', status: 'ACCEPTED' }];
       (friendshipService.getAllFriends as jest.Mock).mockResolvedValue(mockFriends);
 
-      await getAllFriends(req as Request, res as Response);
+      await getAllFriends(req as Request, res as Response, next);
 
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(mockFriends);

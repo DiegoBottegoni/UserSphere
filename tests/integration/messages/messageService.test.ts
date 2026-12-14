@@ -8,7 +8,6 @@ import {
 } from '@/features/messages/messageService';
 import { prisma } from '@/infrastructure/prisma/client';
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
-import { UnauthorizedError } from '@/infrastructure/errors/UnauthorizedError';
 import { ForbiddenError } from '@/infrastructure/errors/ForbiddenError';
 
 describe('MessageService Integration Tests', () => {
@@ -107,7 +106,7 @@ describe('MessageService Integration Tests', () => {
       await expect(markAsRead(message.id, aliceId)).rejects.toThrow(BadRequestError);
     });
 
-    it('should throw UnauthorizedError if unauthorized user tries to mark', async () => {
+    it('should throw ForbiddenError if another user tries to mark', async () => {
       const message = await sendMessage(aliceId, bobId, 'Test');
 
       const charlie = await prisma.user.create({
@@ -118,7 +117,7 @@ describe('MessageService Integration Tests', () => {
         },
       });
 
-      await expect(markAsRead(message.id, charlie.id)).rejects.toThrow(UnauthorizedError);
+      await expect(markAsRead(message.id, charlie.id)).rejects.toThrow(ForbiddenError);
     });
   });
 

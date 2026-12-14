@@ -1,82 +1,78 @@
-import { Request, Response } from 'express';
+import { NextFunction, Request, Response } from 'express';
 import multer from 'multer';
 import { PostWriteDTO, UpdatePostStatusDTO } from '@/domain/posts/dto';
 import * as postService from '@/features/posts/postService';
 import { MAX_PHOTO_BYTES, MAX_PHOTOS } from '@/features/posts/postImageService';
 import * as postImageService from '@/features/posts/postImageService';
-import { AppError } from '@/infrastructure/errors/AppError';
+import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
+import { UnauthorizedError } from '@/infrastructure/errors/UnauthorizedError';
 
-const sendError = (res: Response, error: unknown) => {
-  if (error instanceof AppError) {
-    return res.status(error.statusCode).json({ message: error.message });
-  }
-  return res.status(400).json({ message: (error as Error).message });
-};
-
-const actorId = (req: Request, res: Response) => {
-  if (!req.user) {
-    res.status(401).json({ message: 'Unauthorized' });
-    return null;
-  }
+const actorId = (req: Request) => {
+  if (!req.user) throw new UnauthorizedError('Unauthorized');
   return req.user.id;
 };
 
-export const publishPost = async (req: Request, res: Response) => {
+const postId = (req: Request) => {
+  const { id } = req.params;
+  if (!id) throw new BadRequestError('Missing post id');
+  return id;
+};
+
+const imageId = (req: Request) => {
+  const { imageId: id } = req.params;
+  if (!id) throw new BadRequestError('Missing photo id');
+  return id;
+};
+
+export const publishPost = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = actorId(req, res);
-    if (!userId) return;
+    const userId = actorId(req);
     const data: PostWriteDTO = req.body;
     const post = await postService.createPost(userId, data);
     return res.status(201).json(post);
   } catch (error) {
-    return sendError(res, error);
+    return next(error);
   }
 };
 
-export const getSeekingPosts = async (req: Request, res: Response) => {
+export const getSeekingPosts = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    if (!actorId(req, res)) return;
-    const posts = await postService.listSeekingPosts();
+    const posts = await postService.listSeekingPosts(actorId(req));
     return res.status(200).json(posts);
   } catch (error) {
-    return sendError(res, error);
+    return next(error);
   }
 };
 
-export const getMyPosts = async (req: Request, res: Response) => {
+export const getMyPosts = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = actorId(req, res);
-    if (!userId) return;
+    const userId = actorId(req);
     const posts = await postService.listMyPosts(userId);
     return res.status(200).json(posts);
   } catch (error) {
-    return sendError(res, error);
+    return next(error);
   }
 };
 
-export const getOnePost = async (req: Request, res: Response) => {
+export const getOnePost = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    if (!actorId(req, res)) return;
-    const { id } = req.params;
-    if (!id) return res.status(400).json({ message: 'Missing post id' });
-    const post = await postService.getPost(id);
+    const userId = actorId(req);
+    const post = await postService.getPost(postId(req), userId);
     return res.status(200).json(post);
   } catch (error) {
-    return sendError(res, error);
+    return next(error);
   }
 };
 
-export const editPost = async (req: Request, res: Response) => {
+export const editPost = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = actorId(req, res);
-    if (!userId) return;
-    const { id } = req.params;
-    if (!id) return res.status(400).json({ message: 'Missing post id' });
+    const userId = actorId(req);
+    const id = postId(req);
     const data: PostWriteDTO = req.body;
     const post = await postService.updatePost(id, userId, data);
     return res.status(200).json(post);
   } catch (error) {
-    return sendError(res, error);
+    return next(error);
   }
 };
 
@@ -85,7 +81,7 @@ const upload = multer({
   limits: { fileSize: MAX_PHOTO_BYTES, files: MAX_PHOTOS },
 }).array('photos', MAX_PHOTOS);
 
-export const receivePhotos = (req: Request, res: Response, next: () => void) => {
+export const receivePhotos = (req: Request, res: Response, next: NextFunction) => {
   upload(req, res, (error: unknown) => {
     if (!error) {
       next();
@@ -96,7 +92,7 @@ export const receivePhotos = (req: Request, res: Response, next: () => void) => 
       code === 'LIMIT_FILE_SIZE'
         ? 'Each photo can be at most 2 MB'
         : 'A post can have at most 3 photos';
-    res.status(400).json({ message });
+    next(new BadRequestError(message));
   });
 };
 
@@ -110,16 +106,14 @@ const primaryIndex = (req: Request) => {
   const raw = req.body?.primaryIndex;
   if (raw === undefined || raw === null || raw === '') return null;
   const index = Number(raw);
-  if (!Number.isInteger(index)) throw new Error('Invalid primary photo');
+  if (!Number.isInteger(index)) throw new BadRequestError('Invalid primary photo');
   return index;
 };
 
-export const addPostImages = async (req: Request, res: Response) => {
+export const addPostImages = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = actorId(req, res);
-    if (!userId) return;
-    const { id } = req.params;
-    if (!id) return res.status(400).json({ message: 'Missing post id' });
+    const userId = actorId(req);
+    const id = postId(req);
     const post = await postImageService.addPostImages(
       id,
       userId,
@@ -128,60 +122,52 @@ export const addPostImages = async (req: Request, res: Response) => {
     );
     return res.status(201).json(post);
   } catch (error) {
-    return sendError(res, error);
+    return next(error);
   }
 };
 
-export const removePostImage = async (req: Request, res: Response) => {
+export const removePostImage = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = actorId(req, res);
-    if (!userId) return;
-    const { id, imageId } = req.params;
-    if (!id || !imageId) return res.status(400).json({ message: 'Missing post id' });
-    const post = await postImageService.removePostImage(id, userId, imageId);
+    const userId = actorId(req);
+    const id = postId(req);
+    const post = await postImageService.removePostImage(id, userId, imageId(req));
     return res.status(200).json(post);
   } catch (error) {
-    return sendError(res, error);
+    return next(error);
   }
 };
 
-export const makePostImagePrimary = async (req: Request, res: Response) => {
+export const makePostImagePrimary = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = actorId(req, res);
-    if (!userId) return;
-    const { id, imageId } = req.params;
-    if (!id || !imageId) return res.status(400).json({ message: 'Missing post id' });
-    const post = await postImageService.makePostImagePrimary(id, userId, imageId);
+    const userId = actorId(req);
+    const id = postId(req);
+    const post = await postImageService.makePostImagePrimary(id, userId, imageId(req));
     return res.status(200).json(post);
   } catch (error) {
-    return sendError(res, error);
+    return next(error);
   }
 };
 
-export const readPostImage = async (req: Request, res: Response) => {
+export const readPostImage = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    if (!actorId(req, res)) return;
-    const { id, imageId } = req.params;
-    if (!id || !imageId) return res.status(400).json({ message: 'Missing post id' });
-    const photo = await postImageService.readPostImage(id, imageId);
+    const userId = actorId(req);
+    const photo = await postImageService.readPostImage(postId(req), imageId(req), userId);
     res.setHeader('Content-Type', photo.contentType);
     res.setHeader('Cache-Control', 'private, max-age=3600');
     return res.status(200).send(photo.body);
   } catch (error) {
-    return sendError(res, error);
+    return next(error);
   }
 };
 
-export const changePostStatus = async (req: Request, res: Response) => {
+export const changePostStatus = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = actorId(req, res);
-    if (!userId) return;
-    const { id } = req.params;
-    if (!id) return res.status(400).json({ message: 'Missing post id' });
+    const userId = actorId(req);
+    const id = postId(req);
     const data: UpdatePostStatusDTO = req.body;
     const post = await postService.updatePostStatus(id, userId, data);
     return res.status(200).json(post);
   } catch (error) {
-    return sendError(res, error);
+    return next(error);
   }
 };

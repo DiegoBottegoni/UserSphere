@@ -1,3 +1,5 @@
+import { Role } from '@prisma/client';
+
 export interface AuthUserDTO {
   id: string;
   name: string;
@@ -9,6 +11,8 @@ export interface AuthUserDTO {
   createdAt: Date;
   updatedAt: Date;
   profileUpdatedAt: Date | null;
+  role: Role;
+  expiresAt: Date | null;
 }
 
 export interface LoginResponseDTO {

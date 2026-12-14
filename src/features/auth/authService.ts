@@ -19,6 +19,7 @@ import {
   revokePresentedSession,
   rotateSession,
 } from '@/infrastructure/auth/refreshSession';
+import { hasExpired } from '@/domain/users/audience';
 
 const userRepository = new UserRepositoryPrisma();
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
@@ -109,9 +110,9 @@ export const refreshAccessToken = async (token: string) => {
     throw new UnauthorizedError('Invalid refresh token');
   }
 
-  if (!userId || !(await userRepository.findById(userId))) {
-    throw new UnauthorizedError('User no longer exists');
-  }
+  const user = userId ? await userRepository.findById(userId) : null;
+  if (!user) throw new UnauthorizedError('User no longer exists');
+  if (hasExpired(user)) throw new UnauthorizedError('Guest session expired');
 
   try {
     return await rotateSession(token);
