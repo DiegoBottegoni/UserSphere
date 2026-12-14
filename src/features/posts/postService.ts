@@ -4,9 +4,14 @@ import { NewPost } from '@/domain/posts/PostRepository';
 import { toPostResponseDTO } from '@/domain/posts/mapper/toPostResponseDTO';
 import { PostRepositoryPrisma } from '@/infrastructure/posts/PostRepositoryPrisma';
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
+import { NotFoundError } from '@/infrastructure/errors/NotFoundError';
 import { ForbiddenError } from '@/infrastructure/errors/ForbiddenError';
+import { isGuest } from '@/domain/users/audience';
+import { loadViewer } from '@/features/users/audienceService';
 
 const postRepository = new PostRepositoryPrisma();
+
+export const GUEST_POST_LIMIT = 3;
 
 const STATUSES = [PostStatus.EN_BUSQUEDA, PostStatus.RESERVADO, PostStatus.ADOPTADO];
 const TYPES = [PostType.ADOPCION, PostType.PERDIDO, PostType.TRANSITO];
@@ -86,11 +91,19 @@ const readPost = (input: PostWriteDTO): NewPost => {
 };
 
 export const createPost = async (publisherId: string, input: PostWriteDTO) => {
-  return toPostResponseDTO(await postRepository.create(publisherId, readPost(input)));
+  const details = readPost(input);
+  const publisher = await loadViewer(publisherId);
+  if (
+    isGuest(publisher) &&
+    (await postRepository.countByPublisher(publisherId)) >= GUEST_POST_LIMIT
+  ) {
+    throw new ForbiddenError(`A guest can publish up to ${GUEST_POST_LIMIT} posts`);
+  }
+  return toPostResponseDTO(await postRepository.create(publisherId, details));
 };
 
-export const listSeekingPosts = async () => {
-  const posts = await postRepository.findSeeking();
+export const listSeekingPosts = async (viewerId: string) => {
+  const posts = await postRepository.findSeeking(await loadViewer(viewerId));
   return posts.map(toPostResponseDTO);
 };
 
@@ -99,16 +112,16 @@ export const listMyPosts = async (publisherId: string) => {
   return posts.map(toPostResponseDTO);
 };
 
-export const getPost = async (postId: string) => {
-  const post = await postRepository.findById(postId);
-  if (!post) throw new BadRequestError('Post not found');
+export const getPost = async (postId: string, viewerId: string) => {
+  const post = await postRepository.findVisibleById(postId, await loadViewer(viewerId));
+  if (!post) throw new NotFoundError('Post not found');
   return toPostResponseDTO(post);
 };
 
 export const updatePost = async (postId: string, actorId: string, input: PostWriteDTO) => {
   const details = readPost(input);
   const post = await postRepository.findById(postId);
-  if (!post) throw new BadRequestError('Post not found');
+  if (!post) throw new NotFoundError('Post not found');
   if (post.publisherId !== actorId) {
     throw new ForbiddenError('Only the person who published this post can edit it');
   }
@@ -128,7 +141,7 @@ export const updatePostStatus = async (
   const nextStatus = status as PostStatus;
 
   const post = await postRepository.findById(postId);
-  if (!post) throw new BadRequestError('Post not found');
+  if (!post) throw new NotFoundError('Post not found');
   if (post.publisherId !== actorId) {
     throw new ForbiddenError('Only the person who published this post can change its status');
   }

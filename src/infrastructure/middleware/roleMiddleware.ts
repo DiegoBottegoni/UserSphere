@@ -1,15 +1,17 @@
 import { Request, Response, NextFunction } from 'express';
 import { Role } from '@prisma/client';
+import { UnauthorizedError } from '@/infrastructure/errors/UnauthorizedError';
+import { ForbiddenError } from '@/infrastructure/errors/ForbiddenError';
 
 export const verifyRole = (allowedRoles: Role[]) => {
-  return (req: Request, res: Response, next: NextFunction) => {
+  return (req: Request, _res: Response, next: NextFunction) => {
     if (!req.user) {
-      res.status(401).json({ message: 'Unauthorized: User not found in request' });
+      next(new UnauthorizedError('Unauthorized: User not found in request'));
       return;
     }
 
     if (!allowedRoles.includes(req.user.role)) {
-      res.status(403).json({ message: 'Forbidden: Insufficient permissions' });
+      next(new ForbiddenError('Forbidden: Insufficient permissions'));
       return;
     }
 

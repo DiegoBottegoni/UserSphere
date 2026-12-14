@@ -22,4 +22,9 @@ module.exports = {
   ],
 
   modulePathIgnorePatterns: ['<rootDir>/dist/'],
+
+  collectCoverageFrom: ['src/**/*.ts', '!src/**/*.d.ts', '!src/**/*.cli.ts'],
+  coverageThreshold: {
+    global: { statements: 85, branches: 70, functions: 85, lines: 87 },
+  },
 };

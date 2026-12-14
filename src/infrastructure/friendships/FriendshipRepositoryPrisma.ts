@@ -4,6 +4,8 @@ import {
   FriendshipRepository,
   FriendshipWithRelations,
 } from '@/domain/friendships/FriendshipRepository';
+import { ConflictError } from '@/infrastructure/errors/ConflictError';
+import { NotFoundError } from '@/infrastructure/errors/NotFoundError';
 
 const person = {
   id: true,
@@ -43,7 +45,7 @@ export class FriendshipRepositoryPrisma implements FriendshipRepository {
     });
 
     if (existing) {
-      throw new Error('Friendship or pending request already exists');
+      throw new ConflictError('Friendship or pending request already exists');
     }
 
     const created = await prisma.friendship.create({
@@ -84,7 +86,7 @@ export class FriendshipRepositoryPrisma implements FriendshipRepository {
     });
 
     if (!friendship) {
-      throw new Error('Friendship not found');
+      throw new NotFoundError('Friendship not found');
     }
 
     const { requesterId, receiverId } = friendship;

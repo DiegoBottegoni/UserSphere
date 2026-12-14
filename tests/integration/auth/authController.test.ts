@@ -1,3 +1,4 @@
+import { User } from '@prisma/client';
 import { Request, Response, NextFunction } from 'express';
 import { register, login, logout, refresh } from '@/features/auth/authController';
 import * as authService from '@/features/auth/authService';
@@ -14,7 +15,7 @@ describe('AuthController Unit Tests', () => {
     req = {
       body: {},
       cookies: {},
-      user: { id: 'user-id' } as any,
+      user: { id: 'user-id' } as User,
     };
     res = {
       status: jest.fn().mockReturnThis(),
@@ -30,7 +31,7 @@ describe('AuthController Unit Tests', () => {
     it('should register user and set cookies', async () => {
       req.body = { name: 'Test', email: 'test@e.com', password: 'pass' };
       const mockResult = {
-        user: { id: '1', email: 'test@e.com' } as any,
+        user: { id: '1', email: 'test@e.com' } as User,
         accessToken: 'access-token',
         refreshToken: 'refresh-token',
       };
@@ -60,7 +61,7 @@ describe('AuthController Unit Tests', () => {
     it('should login user and set cookies', async () => {
       req.body = { email: 'test@e.com', password: 'pass' };
       const mockResult = {
-        user: { id: '1' } as any,
+        user: { id: '1' } as User,
         accessToken: 'access-token',
         refreshToken: 'refresh-token',
       };
@@ -78,8 +79,9 @@ describe('AuthController Unit Tests', () => {
     it('should return 401 if refresh token is missing', async () => {
       req.cookies = {};
       await refresh(req as Request, res as Response, next);
-      expect(res.status).toHaveBeenCalledWith(401);
-      expect(res.json).toHaveBeenCalledWith({ message: 'Missing refresh token' });
+      expect(next).toHaveBeenCalledWith(
+        expect.objectContaining({ statusCode: 401, message: 'Missing refresh token' })
+      );
     });
 
     it('should issue new access token', async () => {

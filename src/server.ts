@@ -4,6 +4,7 @@ import { Server as SocketIOServer } from 'socket.io';
 
 import { createApp } from './app';
 import { setupSocket } from '@/infrastructure/socket/socketHandler';
+import { ensureDemo } from '@/features/demo/demoSeed';
 
 dotenv.config();
 
@@ -26,6 +27,7 @@ if (process.env.NODE_ENV !== 'test') {
   server.listen(PORT, () => {
     console.log(`🚀 Server running on http://localhost:${PORT}`);
   });
+  void ensureDemo();
 }
 
 export { app, server };

@@ -1,4 +1,5 @@
 import { Neutered, Post, PostImage, PostSex, PostSize, PostStatus, PostType } from '@prisma/client';
+import { Member } from '@/domain/users/audience';
 
 export type PostPublisher = {
   id: string;
@@ -27,9 +28,11 @@ export type NewPost = {
 
 export interface PostRepository {
   create(publisherId: string, post: NewPost): Promise<PostWithPublisher>;
-  findSeeking(): Promise<PostWithPublisher[]>;
+  findSeeking(viewer: Member): Promise<PostWithPublisher[]>;
   findByPublisher(publisherId: string): Promise<PostWithPublisher[]>;
   findById(id: string): Promise<PostWithPublisher | null>;
+  findVisibleById(id: string, viewer: Member): Promise<PostWithPublisher | null>;
+  countByPublisher(publisherId: string): Promise<number>;
   update(id: string, post: NewPost): Promise<PostWithPublisher>;
   updateStatus(id: string, status: PostStatus): Promise<PostWithPublisher>;
 }

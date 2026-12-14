@@ -8,9 +8,11 @@ import {
 } from '@/features/users/userService';
 import { UpdateUserDTO } from '@/domain/users/dto';
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
+import { ForbiddenError } from '@/infrastructure/errors/ForbiddenError';
 import { io } from '@/server';
 import { connectedUsers } from '@/infrastructure/socket/connectedUsers';
 import { clearCookieOptions } from '@/infrastructure/auth/cookies';
+import { audienceOf } from '@/features/users/audienceService';
 
 export const getUser = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -42,16 +44,17 @@ export const updateExistingUser = async (req: Request, res: Response, next: Next
 
     if (!id) throw new BadRequestError('Missing user id');
     if (userIdFromToken !== id)
-      return res.status(403).json({ error: 'You are not authorized to update this user' });
+      throw new ForbiddenError('You are not authorized to update this user');
 
     const data: UpdateUserDTO = req.body;
     const updatedUser = await updateUser(id, data);
 
-    // 🔥 Emitir evento solo a usuarios conectados
     const { isOnline: _presence, ...visibleUser } = updatedUser;
-    connectedUsers.forEach((socketId, userId) => {
-      if (userId !== id) io.to(socketId).emit('user:updated', visibleUser);
-    });
+    const audience = await audienceOf(req.user!, [...connectedUsers.keys()]);
+    for (const userId of audience) {
+      const socketId = connectedUsers.get(userId);
+      if (socketId) io.to(socketId).emit('user:updated', visibleUser);
+    }
 
     return res.json(updatedUser);
   } catch (err) {
@@ -68,7 +71,7 @@ export const removeUser = async (req: Request, res: Response, next: NextFunction
     if (!id) throw new BadRequestError('Missing user id');
 
     if (userIdFromToken !== id) {
-      return res.status(403).json({ error: 'You are not authorized to delete this user' });
+      throw new ForbiddenError('You are not authorized to delete this user');
     }
 
     await deleteUser(id);
@@ -83,16 +86,7 @@ export const removeUser = async (req: Request, res: Response, next: NextFunction
 
 export const searchUsers = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { q } = req.query;
-    if (!q || typeof q !== 'string') {
-      throw new BadRequestError('Missing or invalid search query parameter "q"');
-    }
-
-    if (q.trim().length < 2) {
-      throw new BadRequestError('Search query must be at least 2 characters');
-    }
-
-    const users = await searchUsersService(q.trim());
+    const users = await searchUsersService(String(req.query.q).trim(), req.user!.id);
     return res.json(users);
   } catch (err) {
     next(err);

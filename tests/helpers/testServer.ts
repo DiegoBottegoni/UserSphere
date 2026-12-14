@@ -1,26 +1,25 @@
 import request from 'supertest';
-import { createApp } from '@/app';
-import { prisma } from '@/infrastructure/prisma/client';
+// The app is loaded through the server: the controllers import `io` from it.
+import { app } from '@/server';
 
-// Initialize app once for tests
-const app = createApp();
+export { app };
 
-// Limpia TODAS las tablas antes de cada test
-export const resetDatabase = async () => {
-  const prismaClient = prisma as any;
-  const modelNames = Object.keys(prismaClient).filter(key => {
-    // identifica modelos Prisma válidos
-    return typeof prismaClient[key]?.deleteMany === 'function';
-  });
+export const testServer = () => request(app);
 
-  for (const model of modelNames) {
-    try {
-      await prismaClient[model].deleteMany();
-    } catch (err) {}
-  }
+export type Person = { agent: ReturnType<typeof request.agent>; id: string; email: string };
+
+/** Registers a person and returns an agent that keeps their session cookies. */
+export const registerPerson = async (email: string, name = 'Ada'): Promise<Person> => {
+  const agent = request.agent(app);
+  const response = await agent
+    .post('/api/v1/auth/register')
+    .send({ name, email, password: 'unaClave123' })
+    .expect(201);
+  return { agent, id: response.body.user.id, email };
 };
 
-// cliente supertest envuelto
-export const testServer = () => {
-  return request(app);
+/** Reads one cookie from a Set-Cookie header. */
+export const cookieFrom = (response: request.Response, name: string) => {
+  const header = response.headers['set-cookie'] as unknown as string[] | undefined;
+  return header?.find(cookie => cookie.startsWith(`${name}=`));
 };

@@ -1,131 +1,70 @@
 import { NextFunction, Request, Response } from 'express';
 import { AppError } from '@/infrastructure/errors/AppError';
+import { NotFoundError } from '@/infrastructure/errors/NotFoundError';
+
+type ErrorBody = { code: string; message: string; details?: unknown };
+type Resolved = { status: number } & ErrorBody;
+
+const prismaErrors: Record<string, Omit<Resolved, 'details'>> = {
+  P1000: { status: 500, code: 'INTERNAL_ERROR', message: 'Internal server error' },
+  P1001: {
+    status: 503,
+    code: 'SERVICE_UNAVAILABLE',
+    message: 'Database unavailable. Please try again later.',
+  },
+  P1002: { status: 503, code: 'SERVICE_UNAVAILABLE', message: 'Database operation timed out.' },
+  P2000: { status: 400, code: 'BAD_REQUEST', message: 'A value is too long for its field.' },
+  P2002: { status: 409, code: 'CONFLICT', message: 'A record with this value already exists.' },
+  P2003: { status: 400, code: 'BAD_REQUEST', message: 'A referenced record does not exist.' },
+  P2025: { status: 404, code: 'NOT_FOUND', message: 'Record not found.' },
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const resolve = (err: any): Resolved => {
+  if (err instanceof AppError) {
+    return { status: err.statusCode, code: err.code, message: err.message, details: err.details };
+  }
+
+  if (typeof err?.code === 'string' && /^P\d{4}$/.test(err.code)) {
+    const known = prismaErrors[err.code];
+    if (!known) return { status: 500, code: 'INTERNAL_ERROR', message: 'Internal server error' };
+    const fields = err.meta?.target;
+    return err.code === 'P2002' && fields ? { ...known, details: { fields } } : known;
+  }
+
+  if (err?.type === 'entity.parse.failed') {
+    return { status: 400, code: 'INVALID_JSON', message: 'The request body is not valid JSON.' };
+  }
+
+  if (err?.type === 'entity.too.large') {
+    return { status: 413, code: 'PAYLOAD_TOO_LARGE', message: 'The request body is too large.' };
+  }
+
+  if (err?.name === 'TokenExpiredError') {
+    return { status: 401, code: 'UNAUTHORIZED', message: 'Token expired' };
+  }
+
+  if (err?.name === 'JsonWebTokenError') {
+    return { status: 401, code: 'UNAUTHORIZED', message: 'Invalid token' };
+  }
+
+  return { status: 500, code: 'INTERNAL_ERROR', message: 'Internal server error' };
+};
+
+export const notFound = (req: Request, _res: Response, next: NextFunction) => {
+  next(new NotFoundError(`Route not found: ${req.method} ${req.path}`));
+};
 
 /**
- * Global error handler for the application
- * Catches Prisma errors, Auth errors, Validation errors, etc.
+ * Every error leaves the API as { error: { code, message, details? } }.
  */
-export const errorHandler = (err: any, _req: Request, res: Response, _next: NextFunction) => {
-  // eslint-disable-line @typescript-eslint/no-explicit-any
-  console.error('🔥 Error caught by middleware:', err);
-  console.error('🔥 Error details:', {
-    message: err.message,
-    code: err.code,
-    name: err.name,
-    stack: err.stack,
-  });
+export const errorHandler = (err: unknown, req: Request, res: Response, _next: NextFunction) => {
+  const { status, code, message, details } = resolve(err);
 
-  // ---------- Prisma Known Request Errors ----------
-  if (err.code) {
-    switch (err.code) {
-      case 'P1000':
-        return res.status(500).json({
-          error: 'Authentication failed against the database server.',
-        });
-      case 'P1001':
-        return res.status(503).json({
-          error: 'Database unavailable. Please try again later.',
-        });
-      case 'P1002':
-        return res.status(503).json({
-          error: 'Database operation timed out.',
-        });
-      case 'P2000':
-        return res.status(400).json({
-          error: 'Invalid value provided for a field (too long).',
-        });
-      case 'P2002':
-        return res.status(409).json({
-          error: 'Conflict: A record with this field already exists.',
-          target: err.meta?.target,
-        });
-      case 'P2003':
-        return res.status(400).json({
-          error: 'Foreign key constraint failed.',
-          field: err.meta?.field_name,
-        });
-      case 'P2004':
-        return res.status(400).json({
-          error: 'Constraint violation detected.',
-        });
-      case 'P2005':
-        return res.status(400).json({
-          error: 'Invalid value stored in the database for this field.',
-        });
-      case 'P2006':
-        return res.status(400).json({
-          error: 'The provided value for a field is not valid.',
-        });
-      case 'P2007':
-        return res.status(400).json({
-          error: 'Data validation error.',
-        });
-      case 'P2010':
-        return res.status(400).json({
-          error: 'Raw query failed. Check your query and parameters.',
-        });
-      case 'P2011':
-        return res.status(400).json({
-          error: 'Null constraint violation.',
-          target: err.meta?.target,
-        });
-      case 'P2012':
-        return res.status(400).json({
-          error: 'Missing required field.',
-          path: err.meta?.path,
-        });
-      case 'P2014':
-        return res.status(400).json({
-          error: 'The change you are trying to make would violate a relation constraint.',
-        });
-      case 'P2016':
-        return res.status(400).json({
-          error: 'Query interpretation error. Invalid value provided.',
-        });
-      case 'P2017':
-        return res.status(400).json({
-          error: 'Records for relation not connected.',
-        });
-      case 'P2021':
-        return res.status(500).json({
-          error: 'Table not found in the database.',
-        });
-      case 'P2022':
-        return res.status(500).json({
-          error: 'Column not found in the database.',
-        });
-      case 'P2025':
-        return res.status(404).json({
-          error: 'Record not found.',
-        });
-    }
+  if (status >= 500) {
+    console.error(`${req.method} ${req.originalUrl} failed:`, err);
   }
 
-  // ---------- AppError personalizado ----------
-  if (err instanceof AppError) {
-    return res.status(err.statusCode).json({ error: err.message });
-  }
-
-  // ---------- JWT ----------
-  if (err.name === 'JsonWebTokenError') {
-    return res.status(401).json({ error: 'Invalid token' });
-  }
-
-  if (err.name === 'TokenExpiredError') {
-    return res.status(401).json({ error: 'Token expired' });
-  }
-
-  // ---------- Validation errors ----------
-  if (err.name === 'ValidationError') {
-    return res.status(400).json({
-      error: 'Validation error',
-      details: err.details || err.message,
-    });
-  }
-
-  // ---------- Fallback genérico ----------
-  return res.status(500).json({
-    error: 'Internal server error',
-    details: process.env.NODE_ENV === 'development' ? err.message : undefined,
-  });
+  const error: ErrorBody = details === undefined ? { code, message } : { code, message, details };
+  return res.status(status).json({ error });
 };

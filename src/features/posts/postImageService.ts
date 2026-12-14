@@ -1,10 +1,13 @@
 import { randomUUID } from 'crypto';
 import { prisma } from '@/infrastructure/prisma/client';
 import { BadRequestError } from '@/infrastructure/errors/BadRequestError';
+import { NotFoundError } from '@/infrastructure/errors/NotFoundError';
 import { ForbiddenError } from '@/infrastructure/errors/ForbiddenError';
 import { getObjectStorage } from '@/infrastructure/storage/objectStorage';
 import { PostRepositoryPrisma } from '@/infrastructure/posts/PostRepositoryPrisma';
 import { toPostResponseDTO } from '@/domain/posts/mapper/toPostResponseDTO';
+import { visibleTo } from '@/infrastructure/users/audienceFilter';
+import { loadViewer } from '@/features/users/audienceService';
 
 const postRepository = new PostRepositoryPrisma();
 
@@ -31,7 +34,7 @@ const photoType = (body: Buffer): PhotoType | null => {
 
 const ownedPost = async (postId: string, actorId: string) => {
   const post = await postRepository.findById(postId);
-  if (!post) throw new BadRequestError('Post not found');
+  if (!post) throw new NotFoundError('Post not found');
   if (post.publisherId !== actorId) {
     throw new ForbiddenError('Only the person who published this post can change its photos');
   }
@@ -40,7 +43,7 @@ const ownedPost = async (postId: string, actorId: string) => {
 
 const reload = async (postId: string) => {
   const post = await postRepository.findById(postId);
-  if (!post) throw new BadRequestError('Post not found');
+  if (!post) throw new NotFoundError('Post not found');
   return toPostResponseDTO(post);
 };
 
@@ -112,7 +115,7 @@ export const addPostImages = async (
 export const removePostImage = async (postId: string, actorId: string, imageId: string) => {
   const post = await ownedPost(postId, actorId);
   const image = post.images.find(item => item.id === imageId);
-  if (!image) throw new BadRequestError('Photo not found');
+  if (!image) throw new NotFoundError('Photo not found');
 
   await getObjectStorage().delete(image.storageKey);
   await prisma.postImage.delete({ where: { id: image.id } });
@@ -133,7 +136,7 @@ export const removePostImage = async (postId: string, actorId: string, imageId: 
 export const makePostImagePrimary = async (postId: string, actorId: string, imageId: string) => {
   const post = await ownedPost(postId, actorId);
   const image = post.images.find(item => item.id === imageId);
-  if (!image) throw new BadRequestError('Photo not found');
+  if (!image) throw new NotFoundError('Photo not found');
 
   await prisma.$transaction([
     prisma.postImage.updateMany({ where: { postId }, data: { isPrimary: false } }),
@@ -143,11 +146,25 @@ export const makePostImagePrimary = async (postId: string, actorId: string, imag
   return reload(postId);
 };
 
-export const readPostImage = async (postId: string, imageId: string) => {
-  const image = await prisma.postImage.findFirst({ where: { id: imageId, postId } });
-  if (!image) throw new BadRequestError('Photo not found');
+export const readPostImage = async (postId: string, imageId: string, viewerId: string) => {
+  const viewer = await loadViewer(viewerId);
+  const image = await prisma.postImage.findFirst({
+    where: { id: imageId, postId, post: { publisher: visibleTo(viewer) } },
+  });
+  if (!image) throw new NotFoundError('Photo not found');
 
   const stored = await getObjectStorage().get(image.storageKey);
-  if (!stored) throw new BadRequestError('Photo not found');
+  if (!stored) throw new NotFoundError('Photo not found');
   return stored;
+};
+
+/** Deletes the stored files behind every photo of these people. The rows go with the cascade. */
+export const deletePhotosOf = async (publisherIds: string[]) => {
+  if (publisherIds.length === 0) return;
+  const images = await prisma.postImage.findMany({
+    where: { post: { publisherId: { in: publisherIds } } },
+    select: { storageKey: true },
+  });
+  const storage = getObjectStorage();
+  await Promise.all(images.map(image => storage.delete(image.storageKey).catch(() => undefined)));
 };
